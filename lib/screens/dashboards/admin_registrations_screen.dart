@@ -171,7 +171,7 @@ class _AdminRegistrationsScreenState extends State<AdminRegistrationsScreen> {
       final heatNum = heatEntry.key;
       final athletes = heatEntry.value;
       final houses = athletes.map((a) => a['house']?.toString() ?? '').toSet();
-      
+
       if (houses.length != athletes.length) {
         debugPrint(
             '[WARNING] Heat $heatNum has duplicate houses! This should not happen with the current algorithm.');
@@ -229,7 +229,7 @@ class _AdminRegistrationsScreenState extends State<AdminRegistrationsScreen> {
     // Rebuild the filtered rows list by interleaving houses
     final shuffled = <Map<String, dynamic>>[];
     final houseNames = houseGroups.keys.toList();
-    
+
     // Find max athletes in any house
     int maxSize = 0;
     for (final athletes in houseGroups.values) {
@@ -283,8 +283,8 @@ class _AdminRegistrationsScreenState extends State<AdminRegistrationsScreen> {
                     DataColumn(label: Text('Gender')),
                     DataColumn(label: Text('Division')),
                     DataColumn(label: Text('House')),
-                    DataColumn(label: Text('Event')),
-                    DataColumn(label: Text('Registered On')),
+                    DataColumn(label: Text('Class')),
+                    DataColumn(label: Text('Date of Birth')),
                     DataColumn(label: Text('Place')),
                     DataColumn(label: Text('Performance')),
                     DataColumn(label: Text('Actions')),
@@ -383,7 +383,8 @@ class _AdminRegistrationsScreenState extends State<AdminRegistrationsScreen> {
                             ),
                             onChanged: (value) async {
                               try {
-                                await SupabaseService.updateAthleticsPerformance(
+                                await SupabaseService
+                                    .updateAthleticsPerformance(
                                   r['id']?.toString() ?? '',
                                   value,
                                 );
@@ -566,7 +567,7 @@ class _AdminRegistrationsScreenState extends State<AdminRegistrationsScreen> {
       eventOptions.add(eventName);
     }
 
-    final genderOptions = const ['Male', 'Female'];
+    const genderOptions = ['Male', 'Female'];
 
     final updated = await showDialog<bool>(
       context: context,
@@ -703,7 +704,7 @@ class _AdminRegistrationsScreenState extends State<AdminRegistrationsScreen> {
           children: [
             Text(
               'HEAT $heatNumber',
-              style: TextStyle(
+              style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
                 color: AppColors.primary,
@@ -720,34 +721,36 @@ class _AdminRegistrationsScreenState extends State<AdminRegistrationsScreen> {
   Future<void> _saveResults() async {
     // Reload data from database to ensure we have latest values
     setState(() => _loading = true);
-    
+
     try {
       debugPrint('🔄 Reloading data from database...');
       final rows = await SupabaseService.fetchAllAthleticsRegistrations();
       debugPrint('✅ Loaded ${rows.length} rows from database');
-      
+
       // Debug: Print some sample data
       if (rows.isNotEmpty) {
         final sample = rows.first;
-        debugPrint('Sample row: place=${sample['place']}, performance=${sample['performance']}');
+        debugPrint(
+            'Sample row: place=${sample['place']}, performance=${sample['performance']}');
       }
-      
+
       if (!mounted) return;
-      
+
       setState(() {
         _rows = rows;
         _shuffledFilteredRows = []; // Clear shuffle to show fresh data
         _resultsSaved = true;
         _loading = false;
       });
-      
+
       // Debug: Check filtered rows
       debugPrint('📊 Filtered rows count: ${_filteredRows.length}');
       debugPrint('✅ All performances complete: ${_allPerformancesComplete()}');
-      
+
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('✅ Results saved successfully! PDF and Finals are now ready.'),
+          content: Text(
+              '✅ Results saved successfully! PDF and Finals are now ready.'),
           backgroundColor: Colors.green,
           duration: Duration(seconds: 2),
         ),
@@ -778,7 +781,7 @@ class _AdminRegistrationsScreenState extends State<AdminRegistrationsScreen> {
         const SizedBox(height: 14),
         _buildHeatCard(heatNumber: 2, records: heat2),
         const SizedBox(height: 18),
-        
+
         // Save Results Button
         SizedBox(
           width: double.infinity,
@@ -791,13 +794,14 @@ class _AdminRegistrationsScreenState extends State<AdminRegistrationsScreen> {
                 borderRadius: BorderRadius.circular(14),
               ),
             ),
-            onPressed: (_filteredRows.isEmpty || _loading) ? null : _saveResults,
+            onPressed:
+                (_filteredRows.isEmpty || _loading) ? null : _saveResults,
             icon: Icon(_resultsSaved ? Icons.check_circle : Icons.save),
             label: Text(_resultsSaved ? 'Results Saved ✅' : 'Save Results'),
           ),
         ),
         const SizedBox(height: 12),
-        
+
         SizedBox(
           width: double.infinity,
           child: FilledButton.icon(
@@ -833,7 +837,9 @@ class _AdminRegistrationsScreenState extends State<AdminRegistrationsScreen> {
                   borderRadius: BorderRadius.circular(14),
                 ),
               ),
-              onPressed: (_resultsSaved && _allPerformancesComplete()) ? _continueToFinals : null,
+              onPressed: (_resultsSaved && _allPerformancesComplete())
+                  ? _continueToFinals
+                  : null,
               icon: const Icon(Icons.arrow_forward),
               label: const Text('Continue To Finals'),
             ),
@@ -1030,19 +1036,21 @@ class _AdminRegistrationsScreenState extends State<AdminRegistrationsScreen> {
   Future<void> _printTable() async {
     print('🖨️🖨️🖨️ NEW CODE IS RUNNING - Print button pressed 🖨️🖨️🖨️');
     print('🔥🔥🔥 GENERATING NEW PDF WITH HEAT LAYOUT 🔥🔥🔥');
-    
+
     // Debug: Print current data state
     print('📊 Total filtered rows: ${_filteredRows.length}');
     if (_filteredRows.isNotEmpty) {
       final sample = _filteredRows.first;
-      print('🔍 Sample data: place=${sample['place']}, performance=${sample['performance']}');
+      print(
+          '🔍 Sample data: place=${sample['place']}, performance=${sample['performance']}');
     }
-    
+
     // Show green confirmation
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('🎉 NEW PDF CODE IS RUNNING! Check console for debug output.'),
+          content: Text(
+              '🎉 NEW PDF CODE IS RUNNING! Check console for debug output.'),
           backgroundColor: Colors.green,
           duration: Duration(seconds: 3),
         ),
@@ -1062,23 +1070,31 @@ class _AdminRegistrationsScreenState extends State<AdminRegistrationsScreen> {
     for (int heatIndex = 0; heatIndex < loops; heatIndex++) {
       final heatNumber = heatIndex + 1;
       final start = heatIndex * heatSize;
-      final end = (start + heatSize) > totalAthletes ? totalAthletes : start + heatSize;
+      final end =
+          (start + heatSize) > totalAthletes ? totalAthletes : start + heatSize;
 
       final List<Map<String, dynamic>> heatRows =
           totalAthletes > 0 ? _filteredRows.sublist(start, end) : [];
 
       print('📄 Generating Heat $heatNumber with ${heatRows.length} athletes');
-      
+
       // Debug: Print place/performance for this heat
       for (int i = 0; i < heatRows.length; i++) {
         final r = heatRows[i];
-        print('  Lane ${i+1}: ${r['full_name']} - Place: ${r['place']}, Performance: ${r['performance']}');
+        print(
+            '  Lane ${i + 1}: ${r['full_name']} - Place: ${r['place']}, Performance: ${r['performance']}');
       }
 
       final first = heatRows.isNotEmpty ? heatRows.first : null;
-      final String division = _division != 'Any' && _division != null ? _division! : (first?['division']?.toString() ?? 'N/A');
-      final String gender = _gender != 'All' && _gender != null ? _gender! : (first?['gender']?.toString() ?? 'N/A');
-      final String event = _event != 'Any' && _event != null ? _event! : (first?['event_name']?.toString() ?? 'N/A');
+      final String division = _division != 'Any' && _division != null
+          ? _division!
+          : (first?['division']?.toString() ?? 'N/A');
+      final String gender = _gender != 'All' && _gender != null
+          ? _gender!
+          : (first?['gender']?.toString() ?? 'N/A');
+      final String event = _event != 'Any' && _event != null
+          ? _event!
+          : (first?['event_name']?.toString() ?? 'N/A');
 
       pdf.addPage(
         pw.Page(
@@ -1092,7 +1108,8 @@ class _AdminRegistrationsScreenState extends State<AdminRegistrationsScreen> {
                 pw.Center(
                   child: pw.Text(
                     'Inter House Athletic Meet',
-                    style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold),
+                    style: pw.TextStyle(
+                        fontSize: 24, fontWeight: pw.FontWeight.bold),
                   ),
                 ),
                 pw.SizedBox(height: 15),
@@ -1102,7 +1119,8 @@ class _AdminRegistrationsScreenState extends State<AdminRegistrationsScreen> {
                   child: pw.Container(
                     width: 450,
                     child: pw.Table(
-                      border: pw.TableBorder.all(color: PdfColors.black, width: 1),
+                      border:
+                          pw.TableBorder.all(color: PdfColors.black, width: 1),
                       children: [
                         pw.TableRow(
                           children: [
@@ -1113,9 +1131,12 @@ class _AdminRegistrationsScreenState extends State<AdminRegistrationsScreen> {
                         ),
                         pw.TableRow(
                           children: [
-                            _pdfDataCell(division, align: pw.TextAlign.center, size: 11),
-                            _pdfDataCell(gender, align: pw.TextAlign.center, size: 11),
-                            _pdfDataCell(event, align: pw.TextAlign.center, size: 11),
+                            _pdfDataCell(division,
+                                align: pw.TextAlign.center, size: 11),
+                            _pdfDataCell(gender,
+                                align: pw.TextAlign.center, size: 11),
+                            _pdfDataCell(event,
+                                align: pw.TextAlign.center, size: 11),
                           ],
                         ),
                       ],
@@ -1127,7 +1148,8 @@ class _AdminRegistrationsScreenState extends State<AdminRegistrationsScreen> {
                 // HEAT HEADING
                 pw.Text(
                   'Heat $heatNumber',
-                  style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold),
+                  style: pw.TextStyle(
+                      fontSize: 16, fontWeight: pw.FontWeight.bold),
                 ),
                 pw.SizedBox(height: 15),
 
@@ -1160,11 +1182,13 @@ class _AdminRegistrationsScreenState extends State<AdminRegistrationsScreen> {
                       String fmtDate(String? s) {
                         if (s == null || s.isEmpty) return '';
                         try {
-                          return DateFormat('dd/MM/yyyy').format(DateTime.parse(s));
+                          return DateFormat('dd/MM/yyyy')
+                              .format(DateTime.parse(s));
                         } catch (_) {
                           return s;
                         }
                       }
+
                       return pw.TableRow(
                         children: [
                           _pdfDataCell('${i + 1}', align: pw.TextAlign.center),
@@ -1216,7 +1240,8 @@ class _AdminRegistrationsScreenState extends State<AdminRegistrationsScreen> {
     );
   }
 
-  pw.Widget _pdfDataCell(String text, {pw.TextAlign align = pw.TextAlign.left, double size = 10}) {
+  pw.Widget _pdfDataCell(String text,
+      {pw.TextAlign align = pw.TextAlign.left, double size = 10}) {
     return pw.Padding(
       padding: const pw.EdgeInsets.symmetric(vertical: 6, horizontal: 4),
       child: pw.Text(
@@ -1294,7 +1319,8 @@ class _AdminRegistrationsScreenState extends State<AdminRegistrationsScreen> {
                             setState(() {
                               _event = v;
                               _shuffledFilteredRows = [];
-                              _resultsSaved = false; // Reset when filter changes
+                              _resultsSaved =
+                                  false; // Reset when filter changes
                             });
                           },
                         ),
@@ -1315,7 +1341,8 @@ class _AdminRegistrationsScreenState extends State<AdminRegistrationsScreen> {
                             setState(() {
                               _division = v;
                               _shuffledFilteredRows = [];
-                              _resultsSaved = false; // Reset when filter changes
+                              _resultsSaved =
+                                  false; // Reset when filter changes
                             });
                           },
                         ),
@@ -1336,7 +1363,8 @@ class _AdminRegistrationsScreenState extends State<AdminRegistrationsScreen> {
                             setState(() {
                               _gender = v;
                               _shuffledFilteredRows = [];
-                              _resultsSaved = false; // Reset when filter changes
+                              _resultsSaved =
+                                  false; // Reset when filter changes
                             });
                           },
                         ),

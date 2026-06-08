@@ -14,26 +14,28 @@ class VolleyballFormScreen extends StatefulWidget {
 
 class _VolleyballFormScreenState extends State<VolleyballFormScreen> {
   final _formKey = GlobalKey<FormState>();
+
   final _fullNameController = TextEditingController();
-  final _teamNameController = TextEditingController();
   final _captainNameController = TextEditingController();
+
   DateTime? _dateOfBirth;
   String? _gender;
   String? _division;
   String? _house;
   int? _players;
+
   bool _isLoading = false;
 
   @override
   void dispose() {
     _fullNameController.dispose();
-    _teamNameController.dispose();
     _captainNameController.dispose();
     super.dispose();
   }
 
   Future<void> _selectDate() async {
     final current = DateTime.now();
+
     final picked = await showDatePicker(
       context: context,
       initialDate: current.subtract(const Duration(days: 365 * 14)),
@@ -59,31 +61,50 @@ class _VolleyballFormScreenState extends State<VolleyballFormScreen> {
   }
 
   String _formatDate(DateTime? date) {
-    if (date == null) return 'Select Date of Birth';
-    return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+    if (date == null) return '';
+    return '${date.day.toString().padLeft(2, '0')}/'
+        '${date.month.toString().padLeft(2, '0')}/'
+        '${date.year}';
   }
 
   Future<void> _submit() async {
     if (!GamesService.isStudentUser()) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Only students may submit registrations.'),
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Only students may submit registrations.'),
+        ),
+      );
       return;
     }
 
     if (!_formKey.currentState!.validate()) return;
+
     if (_dateOfBirth == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Please choose your date of birth.'),
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please choose your date of birth.'),
+        ),
+      );
+      return;
+    }
+
+    if (_players == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Select number of players'),
+        ),
+      );
       return;
     }
 
     final studentId = SupabaseService.currentUser?.id;
+
     if (studentId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Unable to resolve student identity.'),
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to resolve student identity.'),
+        ),
+      );
       return;
     }
 
@@ -95,39 +116,48 @@ class _VolleyballFormScreenState extends State<VolleyballFormScreen> {
         studentId: studentId,
         formData: {
           'full_name': _fullNameController.text.trim(),
-          'date_of_birth': _dateOfBirth!.toIso8601String(),
+          'dob': _dateOfBirth!.toIso8601String(),
           'gender': _gender,
           'division': _division,
           'house': _house,
-          'team_name': _teamNameController.text.trim(),
           'number_of_players': _players,
           'captain_name': _captainNameController.text.trim(),
         },
       );
 
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Registration Successful'),
-        backgroundColor: AppColors.success,
-      ));
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Registration Successful'),
+          backgroundColor: AppColors.success,
+        ),
+      );
+
       _resetForm();
       Navigator.pop(context);
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(error.toString()),
-        backgroundColor: AppColors.error,
-      ));
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error.toString()),
+          backgroundColor: AppColors.error,
+        ),
+      );
     } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
   void _resetForm() {
     _formKey.currentState?.reset();
+
     _fullNameController.clear();
-    _teamNameController.clear();
     _captainNameController.clear();
+
     _dateOfBirth = null;
     _gender = null;
     _division = null;
@@ -165,7 +195,6 @@ class _VolleyballFormScreenState extends State<VolleyballFormScreen> {
                   child: ListView(
                     physics: const BouncingScrollPhysics(),
                     children: [
-                      const SizedBox(height: 2),
                       AppTextField(
                         label: 'Full Name',
                         controller: _fullNameController,
@@ -177,20 +206,24 @@ class _VolleyballFormScreenState extends State<VolleyballFormScreen> {
                       _buildDropdown<String>(
                         value: _gender,
                         label: 'Gender',
-                        items: const ['Male', 'Female', 'Other'],
+                        items: const ['Male', 'Female'],
                         onChanged: (value) => setState(() => _gender = value),
+                        validator: (v) =>
+                            v == null ? 'Gender is required' : null,
                       ),
                       const SizedBox(height: 14),
                       _buildDropdown<String>(
                         value: _division,
                         label: 'Division',
                         items: const [
-                          'Under-14',
-                          'Under-16',
-                          'Under-18',
-                          'Open',
+                          'Under 11',
+                          'Under 14',
+                          'Under 17',
+                          'Under 19',
                         ],
                         onChanged: (value) => setState(() => _division = value),
+                        validator: (v) =>
+                            v == null ? 'Division is required' : null,
                       ),
                       const SizedBox(height: 14),
                       _buildDropdown<String>(
@@ -198,26 +231,17 @@ class _VolleyballFormScreenState extends State<VolleyballFormScreen> {
                         label: 'House',
                         items: const ['Red', 'Blue', 'Green', 'Yellow'],
                         onChanged: (value) => setState(() => _house = value),
-                      ),
-                      const SizedBox(height: 14),
-                      AppTextField(
-                        label: 'Team Name',
-                        controller: _teamNameController,
-                        validator: (value) => _required(value, 'Team Name'),
+                        validator: (v) =>
+                            v == null ? 'House is required' : null,
                       ),
                       const SizedBox(height: 14),
                       _buildDropdown<int>(
                         value: _players,
                         label: 'Number of Players',
-                        items: List.generate(7, (index) => index + 6),
-                        itemText: (value) => value.toString(),
+                        items: List.generate(7, (i) => i + 6),
                         onChanged: (value) => setState(() => _players = value),
-                        validator: (value) {
-                          if (value == null) {
-                            return 'Please choose number of players';
-                          }
-                          return null;
-                        },
+                        validator: (value) =>
+                            value == null ? 'Select players' : null,
                       ),
                       const SizedBox(height: 14),
                       AppTextField(
@@ -230,16 +254,7 @@ class _VolleyballFormScreenState extends State<VolleyballFormScreen> {
                         text: 'Submit Registration',
                         onPressed: isStudent && !_isLoading ? _submit : null,
                         isLoading: _isLoading,
-                        color: AppColors.accent,
-                        textColor: AppColors.primary,
                       ),
-                      if (!isStudent) ...[
-                        const SizedBox(height: 18),
-                        const Text(
-                          'Only Students may submit registrations for this module.',
-                          style: TextStyle(color: AppColors.error),
-                        ),
-                      ],
                     ],
                   ),
                 ),
@@ -256,16 +271,19 @@ class _VolleyballFormScreenState extends State<VolleyballFormScreen> {
       onTap: _selectDate,
       child: AbsorbPointer(
         child: TextFormField(
-          decoration: InputDecoration(
+          controller: TextEditingController(text: _formatDate(_dateOfBirth)),
+          readOnly: true,
+          decoration: const InputDecoration(
             labelText: 'Date of Birth',
-            hintText: _formatDate(_dateOfBirth),
-            suffixIcon: const Icon(Icons.calendar_month),
+            suffixIcon: Icon(Icons.calendar_month),
+            border: OutlineInputBorder(),
           ),
           validator: (value) {
-            if (_dateOfBirth == null) return 'Please select date of birth';
+            if (_dateOfBirth == null) {
+              return 'Select date of birth';
+            }
             return null;
           },
-          readOnly: true,
         ),
       ),
     );
@@ -275,7 +293,6 @@ class _VolleyballFormScreenState extends State<VolleyballFormScreen> {
     required T? value,
     required String label,
     required List<T> items,
-    String Function(T)? itemText,
     required void Function(T?) onChanged,
     String? Function(T?)? validator,
   }) {
@@ -283,12 +300,10 @@ class _VolleyballFormScreenState extends State<VolleyballFormScreen> {
       value: value,
       decoration: InputDecoration(labelText: label),
       items: items
-          .map(
-            (item) => DropdownMenuItem<T>(
-              value: item,
-              child: Text(itemText?.call(item) ?? item.toString()),
-            ),
-          )
+          .map((item) => DropdownMenuItem<T>(
+                value: item,
+                child: Text(item.toString()),
+              ))
           .toList(),
       onChanged: onChanged,
       validator: validator,

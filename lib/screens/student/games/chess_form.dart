@@ -14,12 +14,15 @@ class ChessFormScreen extends StatefulWidget {
 
 class _ChessFormScreenState extends State<ChessFormScreen> {
   final _formKey = GlobalKey<FormState>();
+
   final _fullNameController = TextEditingController();
   final _ratingController = TextEditingController();
+
   DateTime? _dateOfBirth;
   String? _gender;
   String? _division;
   String? _house;
+
   bool _isLoading = false;
 
   @override
@@ -31,6 +34,7 @@ class _ChessFormScreenState extends State<ChessFormScreen> {
 
   Future<void> _selectDate() async {
     final current = DateTime.now();
+
     final picked = await showDatePicker(
       context: context,
       initialDate: current.subtract(const Duration(days: 365 * 14)),
@@ -56,8 +60,10 @@ class _ChessFormScreenState extends State<ChessFormScreen> {
   }
 
   String _formatDate(DateTime? date) {
-    if (date == null) return 'Select Date of Birth';
-    return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+    if (date == null) return '';
+    return '${date.day.toString().padLeft(2, '0')}/'
+        '${date.month.toString().padLeft(2, '0')}/'
+        '${date.year}';
   }
 
   Future<void> _submit() async {
@@ -69,6 +75,7 @@ class _ChessFormScreenState extends State<ChessFormScreen> {
     }
 
     if (!_formKey.currentState!.validate()) return;
+
     if (_dateOfBirth == null) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text('Please choose your date of birth.'),
@@ -77,6 +84,7 @@ class _ChessFormScreenState extends State<ChessFormScreen> {
     }
 
     final studentId = SupabaseService.currentUser?.id;
+
     if (studentId == null) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text('Unable to resolve student identity.'),
@@ -92,25 +100,28 @@ class _ChessFormScreenState extends State<ChessFormScreen> {
         studentId: studentId,
         formData: {
           'full_name': _fullNameController.text.trim(),
-          'date_of_birth': _dateOfBirth!.toIso8601String(),
+          'dob': _dateOfBirth!.toIso8601String(),
           'gender': _gender,
           'division': _division,
           'house': _house,
           'rating': _ratingController.text.trim().isEmpty
               ? null
-              : _ratingController.text.trim(),
+              : int.tryParse(_ratingController.text.trim()),
         },
       );
 
       if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text('Registration Successful'),
         backgroundColor: AppColors.success,
       ));
+
       _resetForm();
       Navigator.pop(context);
     } catch (error) {
       if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(error.toString()),
         backgroundColor: AppColors.error,
@@ -124,6 +135,7 @@ class _ChessFormScreenState extends State<ChessFormScreen> {
     _formKey.currentState?.reset();
     _fullNameController.clear();
     _ratingController.clear();
+
     _dateOfBirth = null;
     _gender = null;
     _division = null;
@@ -144,11 +156,8 @@ class _ChessFormScreenState extends State<ChessFormScreen> {
               subtitle: 'Register yourself for the chess competition.',
               leading: IconButton(
                 onPressed: () => Navigator.pop(context),
-                icon: const Icon(
-                  Icons.arrow_back_ios_new,
-                  color: Colors.white,
-                  size: 20,
-                ),
+                icon: const Icon(Icons.arrow_back_ios_new,
+                    color: Colors.white, size: 20),
               ),
             ),
             Expanded(
@@ -160,7 +169,6 @@ class _ChessFormScreenState extends State<ChessFormScreen> {
                   child: ListView(
                     physics: const BouncingScrollPhysics(),
                     children: [
-                      const SizedBox(height: 2),
                       AppTextField(
                         label: 'Full Name',
                         controller: _fullNameController,
@@ -172,20 +180,24 @@ class _ChessFormScreenState extends State<ChessFormScreen> {
                       _buildDropdown<String>(
                         value: _gender,
                         label: 'Gender',
-                        items: const ['Male', 'Female', 'Other'],
+                        items: const ['Male', 'Female'],
                         onChanged: (value) => setState(() => _gender = value),
+                        validator: (v) =>
+                            v == null ? 'Gender is required' : null,
                       ),
                       const SizedBox(height: 14),
                       _buildDropdown<String>(
                         value: _division,
                         label: 'Division',
                         items: const [
-                          'Under-14',
-                          'Under-16',
-                          'Under-18',
-                          'Open',
+                          'Under 11',
+                          'Under 14',
+                          'Under 17',
+                          'Under 19',
                         ],
                         onChanged: (value) => setState(() => _division = value),
+                        validator: (v) =>
+                            v == null ? 'Division is required' : null,
                       ),
                       const SizedBox(height: 14),
                       _buildDropdown<String>(
@@ -193,11 +205,22 @@ class _ChessFormScreenState extends State<ChessFormScreen> {
                         label: 'House',
                         items: const ['Red', 'Blue', 'Green', 'Yellow'],
                         onChanged: (value) => setState(() => _house = value),
+                        validator: (v) =>
+                            v == null ? 'House is required' : null,
                       ),
                       const SizedBox(height: 14),
                       AppTextField(
                         label: 'Rating (optional)',
                         controller: _ratingController,
+                        keyboardType: TextInputType.number,
+                        validator: (value) {
+                          if (value != null && value.isNotEmpty) {
+                            if (int.tryParse(value) == null) {
+                              return 'Enter valid rating';
+                            }
+                          }
+                          return null;
+                        },
                       ),
                       const SizedBox(height: 24),
                       PrimaryButton(
@@ -230,16 +253,19 @@ class _ChessFormScreenState extends State<ChessFormScreen> {
       onTap: _selectDate,
       child: AbsorbPointer(
         child: TextFormField(
-          decoration: InputDecoration(
+          controller: TextEditingController(text: _formatDate(_dateOfBirth)),
+          readOnly: true,
+          decoration: const InputDecoration(
             labelText: 'Date of Birth',
-            hintText: _formatDate(_dateOfBirth),
-            suffixIcon: const Icon(Icons.calendar_month),
+            suffixIcon: Icon(Icons.calendar_month),
+            border: OutlineInputBorder(),
           ),
           validator: (value) {
-            if (_dateOfBirth == null) return 'Please select date of birth';
+            if (_dateOfBirth == null) {
+              return 'Please select date of birth';
+            }
             return null;
           },
-          readOnly: true,
         ),
       ),
     );
@@ -257,12 +283,10 @@ class _ChessFormScreenState extends State<ChessFormScreen> {
       value: value,
       decoration: InputDecoration(labelText: label),
       items: items
-          .map(
-            (item) => DropdownMenuItem<T>(
-              value: item,
-              child: Text(itemText?.call(item) ?? item.toString()),
-            ),
-          )
+          .map((item) => DropdownMenuItem<T>(
+                value: item,
+                child: Text(itemText?.call(item) ?? item.toString()),
+              ))
           .toList(),
       onChanged: onChanged,
       validator: validator,

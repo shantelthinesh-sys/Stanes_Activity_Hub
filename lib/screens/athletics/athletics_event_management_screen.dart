@@ -3,11 +3,16 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../controllers/athletics_event_controller.dart';
 import '../../models/athletics_event_management_model.dart';
 import '../../models/athletics_model.dart';
 import '../../services/athletics_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/athletics_widgets.dart';
+import 'widgets/heat_table_widget.dart';
+import 'widgets/finals_table_widget.dart';
+import 'widgets/field_event_table_widget.dart';
+import 'widgets/high_jump_table_widget.dart';
 
 class AthleticsEventManagementScreen extends StatefulWidget {
   final String userRole; // 'admin' | 'faculty'
@@ -25,6 +30,8 @@ class AthleticsEventManagementScreen extends StatefulWidget {
 class _AthleticsEventManagementScreenState
     extends State<AthleticsEventManagementScreen> {
   final _service = AthleticsService();
+  final _controller = AthleticsEventController();
+
   bool get isAdminOrFaculty =>
       widget.userRole == 'admin' || widget.userRole == 'faculty';
 
@@ -37,6 +44,8 @@ class _AthleticsEventManagementScreenState
   List<AthleticsHeatRow> _heat1 = [];
   List<AthleticsHeatRow> _heat2 = [];
   List<AthleticsFinalRow> _finals = [];
+
+  AthleticsUICategory get _uiCategory => _controller.uiCategory;
 
   @override
   void initState() {
@@ -89,6 +98,7 @@ class _AthleticsEventManagementScreenState
       );
       return;
     }
+
     setState(() {
       _loading = true;
       _error = null;
@@ -158,7 +168,7 @@ class _AthleticsEventManagementScreenState
         division: _selectedDivision!,
         heatNumber: heatNumber,
         minLane: 1,
-        maxLane: 8,
+        maxLane: 4,
       );
       await _refreshTables();
     } catch (e) {
@@ -243,13 +253,13 @@ class _AthleticsEventManagementScreenState
             width: 220,
             child: DropdownButton<String>(
               isExpanded: true,
-              value: _selectedEvent,
+              value: _controller.selectedEvent,
               hint: const Text('Event'),
-              items: events
+              items: AthleticEvent.events
                   .map((e) => DropdownMenuItem(value: e, child: Text(e)))
                   .toList(),
               onChanged: (v) {
-                setState(() => _selectedEvent = v);
+                _controller.setSelectedEvent(v);
               },
             ),
           ),
@@ -257,13 +267,13 @@ class _AthleticsEventManagementScreenState
             width: 220,
             child: DropdownButton<String>(
               isExpanded: true,
-              value: _selectedDivision,
+              value: _controller.selectedDivision,
               hint: const Text('Division'),
-              items: divisions
+              items: AthleticsDivision.divisions
                   .map((d) => DropdownMenuItem(value: d, child: Text(d)))
                   .toList(),
               onChanged: (v) {
-                setState(() => _selectedDivision = v);
+                _controller.setSelectedDivision(v);
               },
             ),
           ),
@@ -359,21 +369,19 @@ class _AthleticsEventManagementScreenState
                                     ? null
                                     : num.tryParse(v.trim());
 
-                                // Update local state immediately so
-                                // "Continue To Finals" can enable while typing.
                                 if (mounted) {
                                   setState(() {
                                     if (heatNumber == 1) {
                                       final idx = _heat1.indexWhere((x) =>
                                           x.registrationId == r.registrationId);
                                       if (idx != -1) {
-                                        // Mutate local timing by recreating row since
-                                        // AthleticsHeatRow in this project has no copyWith.
                                         _heat1[idx] = AthleticsHeatRow(
                                           lane: _heat1[idx].lane,
                                           fullName: _heat1[idx].fullName,
                                           house: _heat1[idx].house,
                                           timing: parsed,
+                                          gender: _heat1[idx].gender,
+                                          division: _heat1[idx].division,
                                           registrationId:
                                               _heat1[idx].registrationId,
                                         );
@@ -387,6 +395,8 @@ class _AthleticsEventManagementScreenState
                                           fullName: _heat2[idx].fullName,
                                           house: _heat2[idx].house,
                                           timing: parsed,
+                                          gender: _heat2[idx].gender,
+                                          division: _heat2[idx].division,
                                           registrationId:
                                               _heat2[idx].registrationId,
                                         );
@@ -498,9 +508,8 @@ class _AthleticsEventManagementScreenState
                     SizedBox(
                       width: 120,
                       child: TextField(
-                        controller: TextEditingController(
-                          text: r.timing?.toString(),
-                        ),
+                        controller:
+                            TextEditingController(text: r.timing?.toString()),
                         keyboardType: TextInputType.number,
                         decoration: const InputDecoration(
                           isDense: true,
@@ -558,6 +567,213 @@ class _AthleticsEventManagementScreenState
     );
   }
 
+  // =========================
+  // 🔥 STRICT REPLACEMENT
+  // =========================
+
+  Widget _renderEventTables() {
+    switch (_uiCategory) {
+      case AthleticsUICategory.field:
+        return FieldEventTableWidget(
+          registrations: _controller.fieldRegistrations,
+          controller: _controller,
+        );
+      case AthleticsUICategory.highJump:
+        return HighJumpTableWidget(
+          registrations: _controller.fieldRegistrations,
+          controller: _controller,
+        );
+      case AthleticsUICategory.track:
+        return _buildHeatsArea();
+    }
+  }
+
+  Widget buildHeats() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: _buildHeatTable(
+                title: 'Heat 1',
+                rows: _heat1,
+                heatNumber: 1,
+              ),
+            ),
+            const SizedBox(width: 16),
+            Column(
+              children: [
+                ElevatedButton.icon(
+                  onPressed: () => _shuffleHeatLanes(1),
+                  icon: const Icon(Icons.shuffle),
+                  label: const Text('Shuffle Heat 1 Lanes'),
+                ),
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(
+              child: _buildHeatTable(
+                title: 'Heat 2',
+                rows: _heat2,
+                heatNumber: 2,
+              ),
+            ),
+            const SizedBox(width: 16),
+            Column(
+              children: [
+                ElevatedButton.icon(
+                  onPressed: () => _shuffleHeatLanes(2),
+                  icon: const Icon(Icons.shuffle),
+                  label: const Text('Shuffle Heat 2 Lanes'),
+                ),
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Tooltip(
+              message: 'Continue To Finals',
+              child: ElevatedButton.icon(
+                onPressed: _continueToFinals,
+                icon: const Icon(Icons.arrow_forward),
+                label: const Text('Continue To Finals'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        _buildFinalsTable(),
+      ],
+    );
+  }
+
+  Widget buildFieldEventTable() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('FIELD TABLE LOADED'),
+        const SizedBox(height: 12),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: DataTable(
+            headingRowColor: WidgetStateProperty.all(AppColors.primary),
+            border: TableBorder.all(color: Colors.black),
+            columns: const [
+              DataColumn(
+                  label: Text('S.No', style: TextStyle(color: Colors.white))),
+              DataColumn(
+                  label: Text('Name', style: TextStyle(color: Colors.white))),
+              DataColumn(
+                  label: Text('Class', style: TextStyle(color: Colors.white))),
+              DataColumn(
+                  label: Text('DOB', style: TextStyle(color: Colors.white))),
+              DataColumn(
+                  label:
+                      Text('Division', style: TextStyle(color: Colors.white))),
+              DataColumn(
+                  label: Text('House', style: TextStyle(color: Colors.white))),
+              DataColumn(
+                  label: Text('Event', style: TextStyle(color: Colors.white))),
+              DataColumn(
+                  label: Text('1st', style: TextStyle(color: Colors.white))),
+              DataColumn(
+                  label: Text('2nd', style: TextStyle(color: Colors.white))),
+              DataColumn(
+                  label: Text('3rd', style: TextStyle(color: Colors.white))),
+              DataColumn(
+                  label: Text('Best', style: TextStyle(color: Colors.white))),
+              DataColumn(
+                  label: Text('Place', style: TextStyle(color: Colors.white))),
+            ],
+            rows: List.generate(8, (i) {
+              return DataRow(cells: [
+                DataCell(Text('${i + 1}')),
+                const DataCell(Text('—')),
+                const DataCell(Text('—')),
+                const DataCell(Text('—')),
+                DataCell(Text(_selectedDivision ?? '')),
+                const DataCell(Text('—')),
+                DataCell(Text(_selectedEvent ?? '')),
+                const DataCell(Text('')),
+                const DataCell(Text('')),
+                const DataCell(Text('')),
+                const DataCell(Text('—')),
+                const DataCell(Text('—')),
+              ]);
+            }),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget buildHighJumpTable() {
+    final heights = const ['1.20', '1.25', '1.30', '1.35', '1.40', '1.45'];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('HIGH JUMP TABLE LOADED'),
+        const SizedBox(height: 12),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: DataTable(
+            headingRowColor: WidgetStateProperty.all(AppColors.primary),
+            border: TableBorder.all(color: Colors.black),
+            columns: [
+              const DataColumn(
+                  label: Text('S.No', style: TextStyle(color: Colors.white))),
+              const DataColumn(
+                  label: Text('Name', style: TextStyle(color: Colors.white))),
+              const DataColumn(
+                  label: Text('Class', style: TextStyle(color: Colors.white))),
+              const DataColumn(
+                  label: Text('DOB', style: TextStyle(color: Colors.white))),
+              const DataColumn(
+                  label:
+                      Text('Division', style: TextStyle(color: Colors.white))),
+              const DataColumn(
+                  label: Text('House', style: TextStyle(color: Colors.white))),
+              ...heights.map(
+                (h) => DataColumn(
+                    label:
+                        Text(h, style: const TextStyle(color: Colors.white))),
+              ),
+              const DataColumn(
+                  label: Text('Best', style: TextStyle(color: Colors.white))),
+              const DataColumn(
+                  label: Text('Place', style: TextStyle(color: Colors.white))),
+            ],
+            rows: List.generate(6, (i) {
+              return DataRow(cells: [
+                DataCell(Text('${i + 1}')),
+                const DataCell(Text('—')),
+                const DataCell(Text('—')),
+                const DataCell(Text('—')),
+                DataCell(Text(_selectedDivision ?? '')),
+                const DataCell(Text('—')),
+                ...heights.map((_) => const DataCell(Text(''))).toList(),
+                const DataCell(Text('—')),
+                const DataCell(Text('—')),
+              ]);
+            }),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -567,84 +783,22 @@ class _AthleticsEventManagementScreenState
       body: Column(
         children: [
           _buildEventDivisionFilters(),
-          if (_error != null)
+          if (_controller.error != null)
             Padding(
               padding: const EdgeInsets.all(12),
               child: ErrorMessage(
-                message: _error!,
+                message: _controller.error!,
                 onRetry: _refreshTables,
               ),
             ),
-          if (_loading) const LinearProgressIndicator(),
+          if (_controller.loading) const LinearProgressIndicator(),
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildHeatTable(
-                          title: 'Heat 1',
-                          rows: _heat1,
-                          heatNumber: 1,
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Column(
-                        children: [
-                          ElevatedButton.icon(
-                            onPressed: () => _shuffleHeatLanes(1),
-                            icon: const Icon(Icons.shuffle),
-                            label: const Text('Shuffle Heat 1 Lanes'),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildHeatTable(
-                          title: 'Heat 2',
-                          rows: _heat2,
-                          heatNumber: 2,
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Column(
-                        children: [
-                          ElevatedButton.icon(
-                            onPressed: () => _shuffleHeatLanes(2),
-                            icon: const Icon(Icons.shuffle),
-                            label: const Text('Shuffle Heat 2 Lanes'),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Tooltip(
-                        message: 'Continue To Finals',
-                        child: ElevatedButton.icon(
-                          // Always enabled & clickable (no UI gating/validation/visibility conditions).
-                          onPressed: _continueToFinals,
-                          icon: const Icon(Icons.arrow_forward),
-                          label: const Text('Continue To Finals'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            foregroundColor: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  _buildFinalsTable(),
+                  _renderEventTables(),
                 ],
               ),
             ),

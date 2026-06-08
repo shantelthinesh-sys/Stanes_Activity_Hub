@@ -120,7 +120,6 @@ class SupabaseService {
     required String role,
     String? phoneNumber,
     String? className,
-    String? section,
     String? department,
   }) async {
     final normalizedFullName = fullName.trim();
@@ -143,7 +142,6 @@ class SupabaseService {
       'role': normalizedRole,
       'phone_number': phoneNumber?.trim(),
       'class': className?.trim(),
-      'section': section?.trim(),
       'department': department?.trim(),
       'created_at': DateTime.now().toIso8601String(),
     };
@@ -307,7 +305,6 @@ class SupabaseService {
       debugPrint('[DEBUG][SupabaseInsert] event_name=$eventName');
       debugPrint('[DEBUG][SupabaseInsert] module_type=$moduleType');
       debugPrint('[DEBUG][SupabaseInsert] house=$house');
-      debugPrint('[DEBUG][SupabaseInsert] division=$division');
 
       final response =
           await _client.from(tableName).insert(payload).select().maybeSingle();
@@ -384,7 +381,6 @@ class SupabaseService {
               'division': a['division'],
               'gender': a['gender'],
               'house': a['house'],
-              'role': a['role'],
               'place': a['place'],
               'performance': a['performance'] ?? a['timing']?.toString(),
             },
@@ -579,7 +575,6 @@ class SupabaseService {
     required String gender,
     required String house,
     required String eventName,
-    required String role,
   }) async {
     // Insert into athletics-specific table (keeps existing slot checks and admin UX intact).
     // IMPORTANT: Table columns are:
@@ -627,10 +622,10 @@ class SupabaseService {
       final formData = {
         'full_name': fullName.trim(),
         'dob': dateOfBirth.toIso8601String().split('T').first,
+        'date_of_birth': dateOfBirth.toIso8601String(),
         'division': division,
         'gender': gender,
         'house': house,
-        'role': role,
         'place': null,
         'performance': null,
       };
@@ -713,7 +708,6 @@ class SupabaseService {
     String? gender,
     String? house,
     String? eventName,
-    String? role,
   }) async {
     final payload = <String, dynamic>{};
     if (fullName != null) payload['full_name'] = fullName.trim();
@@ -724,7 +718,6 @@ class SupabaseService {
     if (gender != null) payload['gender'] = gender;
     if (house != null) payload['house'] = house;
     if (eventName != null) payload['event_name'] = eventName;
-    if (role != null) payload['role'] = role;
 
     if (payload.isEmpty) return;
     try {

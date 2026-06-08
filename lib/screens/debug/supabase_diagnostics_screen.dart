@@ -33,7 +33,7 @@ class _SupabaseDiagnosticsScreenState extends State<SupabaseDiagnosticsScreen> {
         studentId,
         'Diagnostics',
         'Diag Test Event',
-        {'full_name': 'Diag Test', 'class': 'X', 'section': 'A'},
+        {'full_name': 'Diag Test', 'class': 'X'},
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
@@ -62,7 +62,6 @@ class _SupabaseDiagnosticsScreenState extends State<SupabaseDiagnosticsScreen> {
         gender: 'Male',
         house: 'Fritchley (Red)',
         eventName: '100m',
-        role: 'student',
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(

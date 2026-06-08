@@ -14,13 +14,17 @@ class TableTennisFormScreen extends StatefulWidget {
 
 class _TableTennisFormScreenState extends State<TableTennisFormScreen> {
   final _formKey = GlobalKey<FormState>();
+
   final _fullNameController = TextEditingController();
   final _partnerController = TextEditingController();
+
   DateTime? _dateOfBirth;
   String? _gender;
   String? _division;
   String? _house;
+
   String _mode = 'Single';
+
   bool _isLoading = false;
 
   @override
@@ -32,6 +36,7 @@ class _TableTennisFormScreenState extends State<TableTennisFormScreen> {
 
   Future<void> _selectDate() async {
     final current = DateTime.now();
+
     final picked = await showDatePicker(
       context: context,
       initialDate: current.subtract(const Duration(days: 365 * 14)),
@@ -57,31 +62,41 @@ class _TableTennisFormScreenState extends State<TableTennisFormScreen> {
   }
 
   String _formatDate(DateTime? date) {
-    if (date == null) return 'Select Date of Birth';
-    return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+    if (date == null) return '';
+    return '${date.day.toString().padLeft(2, '0')}/'
+        '${date.month.toString().padLeft(2, '0')}/'
+        '${date.year}';
   }
 
   Future<void> _submit() async {
     if (!GamesService.isStudentUser()) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Only students may submit registrations.'),
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Only students may submit registrations.'),
+        ),
+      );
       return;
     }
 
     if (!_formKey.currentState!.validate()) return;
+
     if (_dateOfBirth == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Please choose your date of birth.'),
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please choose your date of birth.'),
+        ),
+      );
       return;
     }
 
     final studentId = SupabaseService.currentUser?.id;
+
     if (studentId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Unable to resolve student identity.'),
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to resolve student identity.'),
+        ),
+      );
       return;
     }
 
@@ -93,7 +108,7 @@ class _TableTennisFormScreenState extends State<TableTennisFormScreen> {
         studentId: studentId,
         formData: {
           'full_name': _fullNameController.text.trim(),
-          'date_of_birth': _dateOfBirth!.toIso8601String(),
+          'dob': _dateOfBirth!.toIso8601String(),
           'gender': _gender,
           'division': _division,
           'house': _house,
@@ -104,27 +119,38 @@ class _TableTennisFormScreenState extends State<TableTennisFormScreen> {
       );
 
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Registration Successful'),
-        backgroundColor: AppColors.success,
-      ));
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Registration Successful'),
+          backgroundColor: AppColors.success,
+        ),
+      );
+
       _resetForm();
       Navigator.pop(context);
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(error.toString()),
-        backgroundColor: AppColors.error,
-      ));
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error.toString()),
+          backgroundColor: AppColors.error,
+        ),
+      );
     } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
   void _resetForm() {
     _formKey.currentState?.reset();
+
     _fullNameController.clear();
     _partnerController.clear();
+
     _dateOfBirth = null;
     _gender = null;
     _division = null;
@@ -162,7 +188,6 @@ class _TableTennisFormScreenState extends State<TableTennisFormScreen> {
                   child: ListView(
                     physics: const BouncingScrollPhysics(),
                     children: [
-                      const SizedBox(height: 2),
                       AppTextField(
                         label: 'Full Name',
                         controller: _fullNameController,
@@ -174,20 +199,24 @@ class _TableTennisFormScreenState extends State<TableTennisFormScreen> {
                       _buildDropdown<String>(
                         value: _gender,
                         label: 'Gender',
-                        items: const ['Male', 'Female', 'Other'],
+                        items: const ['Male', 'Female'],
                         onChanged: (value) => setState(() => _gender = value),
+                        validator: (v) =>
+                            v == null ? 'Gender is required' : null,
                       ),
                       const SizedBox(height: 14),
                       _buildDropdown<String>(
                         value: _division,
                         label: 'Division',
                         items: const [
-                          'Under-14',
-                          'Under-16',
-                          'Under-18',
-                          'Open',
+                          'Under 11',
+                          'Under 14',
+                          'Under 17',
+                          'Under 19',
                         ],
                         onChanged: (value) => setState(() => _division = value),
+                        validator: (v) =>
+                            v == null ? 'Division is required' : null,
                       ),
                       const SizedBox(height: 14),
                       _buildDropdown<String>(
@@ -195,6 +224,8 @@ class _TableTennisFormScreenState extends State<TableTennisFormScreen> {
                         label: 'House',
                         items: const ['Red', 'Blue', 'Green', 'Yellow'],
                         onChanged: (value) => setState(() => _house = value),
+                        validator: (v) =>
+                            v == null ? 'House is required' : null,
                       ),
                       const SizedBox(height: 18),
                       const Text(
@@ -211,8 +242,12 @@ class _TableTennisFormScreenState extends State<TableTennisFormScreen> {
                         value: 'Single',
                         groupValue: _mode,
                         onChanged: isStudent
-                            ? (value) =>
-                                setState(() => _mode = value ?? 'Single')
+                            ? (value) {
+                                setState(() {
+                                  _mode = value ?? 'Single';
+                                  _partnerController.clear();
+                                });
+                              }
                             : null,
                       ),
                       RadioListTile<String>(
@@ -220,8 +255,11 @@ class _TableTennisFormScreenState extends State<TableTennisFormScreen> {
                         value: 'Doubles',
                         groupValue: _mode,
                         onChanged: isStudent
-                            ? (value) =>
-                                setState(() => _mode = value ?? 'Doubles')
+                            ? (value) {
+                                setState(() {
+                                  _mode = value ?? 'Doubles';
+                                });
+                              }
                             : null,
                       ),
                       if (_mode == 'Doubles') ...[
@@ -269,16 +307,19 @@ class _TableTennisFormScreenState extends State<TableTennisFormScreen> {
       onTap: _selectDate,
       child: AbsorbPointer(
         child: TextFormField(
-          decoration: InputDecoration(
+          controller: TextEditingController(text: _formatDate(_dateOfBirth)),
+          readOnly: true,
+          decoration: const InputDecoration(
             labelText: 'Date of Birth',
-            hintText: _formatDate(_dateOfBirth),
-            suffixIcon: const Icon(Icons.calendar_month),
+            suffixIcon: Icon(Icons.calendar_month),
+            border: OutlineInputBorder(),
           ),
           validator: (value) {
-            if (_dateOfBirth == null) return 'Please select date of birth';
+            if (_dateOfBirth == null) {
+              return 'Please select date of birth';
+            }
             return null;
           },
-          readOnly: true,
         ),
       ),
     );

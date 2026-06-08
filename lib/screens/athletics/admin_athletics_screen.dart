@@ -35,7 +35,6 @@ class _AdminAthleticsScreenState extends State<AdminAthleticsScreen> {
   String? _selectedDivisionFilter;
 
   // Legacy filters (existing Admin sheet)
-  String? _selectedCategoryFilter;
   String? _selectedHouseFilter;
 
   @override
@@ -81,10 +80,6 @@ class _AdminAthleticsScreenState extends State<AdminAthleticsScreen> {
     _filteredRegistrations = _registrations.where((reg) {
       final query = _searchController.text.toLowerCase();
       if (query.isNotEmpty && !reg.fullName.toLowerCase().contains(query)) {
-        return false;
-      }
-      if (_selectedCategoryFilter != null &&
-          reg.role != _selectedCategoryFilter) {
         return false;
       }
       if (_selectedDivisionFilter != null &&
@@ -268,7 +263,6 @@ class _AdminAthleticsScreenState extends State<AdminAthleticsScreen> {
           'Date of Birth',
           'Division',
           'House',
-          'Category',
           'Event',
           'Place',
           'Performance'
@@ -287,7 +281,6 @@ class _AdminAthleticsScreenState extends State<AdminAthleticsScreen> {
             DataCell(Text(DateFormat('dd/MM/yyyy').format(reg.dateOfBirth))),
             DataCell(Text(reg.division)),
             DataCell(Text(reg.house)),
-            DataCell(Text(reg.role)),
             DataCell(Text(reg.eventName)),
             DataCell(_buildCellInput(reg.id!, 'place', reg.place)),
             DataCell(_buildCellInput(reg.id!, 'performance', reg.performance)),
@@ -355,23 +348,6 @@ class _AdminAthleticsScreenState extends State<AdminAthleticsScreen> {
               ),
             ),
             const SizedBox(width: 12),
-            _buildFilterDropdown(
-              'Sport',
-              _selectedCategoryFilter,
-              [
-                'Athletics',
-                'Basketball',
-                'Volleyball',
-                'Chess',
-                'Table Tennis'
-              ],
-              (value) {
-                setState(() {
-                  _selectedCategoryFilter = value;
-                  _applyFilters();
-                });
-              },
-            ),
             const SizedBox(width: 8),
             _buildFilterDropdown(
               'Event',
@@ -409,14 +385,12 @@ class _AdminAthleticsScreenState extends State<AdminAthleticsScreen> {
               },
             ),
             const SizedBox(width: 8),
-            if (_selectedCategoryFilter != null ||
-                _selectedEvent != null ||
+            if (_selectedEvent != null ||
                 _selectedDivisionFilter != null ||
                 _selectedHouseFilter != null)
               ElevatedButton.icon(
                 onPressed: () {
                   setState(() {
-                    _selectedCategoryFilter = null;
                     _selectedDivisionFilter = null;
                     _selectedHouseFilter = null;
                     _applyFilters();

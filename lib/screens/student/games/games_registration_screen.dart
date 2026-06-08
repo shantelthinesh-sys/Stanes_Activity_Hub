@@ -32,7 +32,7 @@ class _GamesRegistrationScreenState extends State<GamesRegistrationScreen> {
   String? _eventType;
 
   bool _isSubmitting = false;
-  bool _slotsFull = false; // placeholder for slot check if needed
+  final bool _slotsFull = false; // placeholder for slot check if needed
 
   @override
   void initState() {
@@ -63,8 +63,12 @@ class _GamesRegistrationScreenState extends State<GamesRegistrationScreen> {
   bool get _isFormReady {
     if (_fullNameCtrl.text.trim().isEmpty) return false;
     if (_dob == null) return false;
-    if (_division == null || _gender == null || _house == null || _game == null)
+    if (_division == null ||
+        _gender == null ||
+        _house == null ||
+        _game == null) {
       return false;
+    }
 
     // game specific
     if (_game == 'Basketball' || _game == 'Volleyball') {
@@ -102,6 +106,8 @@ class _GamesRegistrationScreenState extends State<GamesRegistrationScreen> {
       final formData = {
         'full_name': _fullNameCtrl.text.trim(),
         'date_of_birth': _dob!.toIso8601String(),
+        // Backward compatibility for parts of the app that read `dob`
+        'dob': _dob!.toIso8601String().split('T').first,
         'division': _division,
         'gender': _gender,
         'house': _house,
@@ -207,8 +213,6 @@ class _GamesRegistrationScreenState extends State<GamesRegistrationScreen> {
                                     : null,
                               ),
                               const SizedBox(height: 14),
-                              _buildDateField(),
-                              const SizedBox(height: 14),
                               const Divider(height: 26),
                               const Text(
                                 'Games Category',
@@ -219,56 +223,6 @@ class _GamesRegistrationScreenState extends State<GamesRegistrationScreen> {
                                 ),
                               ),
                               const SizedBox(height: 10),
-                              DropdownButtonFormField<String>(
-                                initialValue: _division,
-                                decoration: InputDecoration(
-                                  labelText: 'Division',
-                                  prefixIcon: const Icon(Icons.shield_outlined,
-                                      color: AppColors.primary),
-                                  filled: true,
-                                  fillColor: AppColors.surface,
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                    borderSide: BorderSide.none,
-                                  ),
-                                ),
-                                items: const [
-                                  'Under-14',
-                                  'Under-16',
-                                  'Under-18',
-                                  'Open'
-                                ]
-                                    .map((d) => DropdownMenuItem(
-                                        value: d, child: Text(d)))
-                                    .toList(),
-                                onChanged: (v) => setState(() => _division = v),
-                                validator: (v) =>
-                                    v == null ? 'Division is required' : null,
-                              ),
-                              const SizedBox(height: 14),
-                              DropdownButtonFormField<String>(
-                                initialValue: _gender,
-                                decoration: InputDecoration(
-                                  labelText: 'Gender',
-                                  prefixIcon: const Icon(
-                                      Icons.transgender_outlined,
-                                      color: AppColors.primary),
-                                  filled: true,
-                                  fillColor: AppColors.surface,
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                    borderSide: BorderSide.none,
-                                  ),
-                                ),
-                                items: const ['Male', 'Female', 'Other']
-                                    .map((g) => DropdownMenuItem(
-                                        value: g, child: Text(g)))
-                                    .toList(),
-                                onChanged: (v) => setState(() => _gender = v),
-                                validator: (v) =>
-                                    v == null ? 'Gender is required' : null,
-                              ),
-                              const SizedBox(height: 14),
                               DropdownButtonFormField<String>(
                                 initialValue: _house,
                                 decoration: InputDecoration(
@@ -444,6 +398,66 @@ class _GamesRegistrationScreenState extends State<GamesRegistrationScreen> {
                                   const SizedBox(height: 14),
                                 ]
                               ],
+
+                              // --- NEW FIELDS INSERTED BELOW TEAM NAME / ROLE ---
+                              const SizedBox(height: 16),
+                              GestureDetector(
+                                onTap: _pickDob,
+                                child: AbsorbPointer(
+                                  child: TextFormField(
+                                    controller: TextEditingController(
+                                      text: _dob == null
+                                          ? ''
+                                          : '${_dob!.day.toString().padLeft(2, '0')}/${_dob!.month.toString().padLeft(2, '0')}/${_dob!.year}',
+                                    ),
+                                    decoration: const InputDecoration(
+                                      labelText: 'Date of Birth',
+                                      prefixIcon:
+                                          Icon(Icons.calendar_today_outlined),
+                                      border:
+                                          OutlineInputBorder(), // Required Border Style
+                                    ),
+                                    validator: (v) => _dob == null
+                                        ? 'Date of birth is required'
+                                        : null,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              DropdownButtonFormField<String>(
+                                initialValue: _gender,
+                                decoration: const InputDecoration(
+                                  labelText: 'Gender',
+                                  prefixIcon: Icon(Icons.transgender_outlined),
+                                  border:
+                                      OutlineInputBorder(), // Required Border Style
+                                ),
+                                items: const ['Boys', 'Girls']
+                                    .map((g) => DropdownMenuItem(
+                                        value: g, child: Text(g)))
+                                    .toList(),
+                                onChanged: (v) => setState(() => _gender = v),
+                                validator: (v) =>
+                                    v == null ? 'Gender is required' : null,
+                              ),
+                              const SizedBox(height: 16),
+                              DropdownButtonFormField<String>(
+                                initialValue: _division,
+                                decoration: const InputDecoration(
+                                  labelText: 'Division',
+                                  prefixIcon: Icon(Icons.shield_outlined),
+                                  border:
+                                      OutlineInputBorder(), // Required Border Style
+                                ),
+                                items: const ['U12', 'U14', 'U17', 'U19']
+                                    .map((d) => DropdownMenuItem(
+                                        value: d, child: Text(d)))
+                                    .toList(),
+                                onChanged: (v) => setState(() => _division = v),
+                                validator: (v) =>
+                                    v == null ? 'Division is required' : null,
+                              ),
+                              const SizedBox(height: 16),
 
                               const SizedBox(height: 12),
 

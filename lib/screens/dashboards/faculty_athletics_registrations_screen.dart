@@ -29,7 +29,6 @@ class _FacultyAthleticsRegistrationsScreenState
   bool _isLoading = true;
   String? _errorMessage;
 
-  String? _selectedCategory;
   String? _selectedDivision;
   String? _selectedHouse;
 
@@ -68,9 +67,6 @@ class _FacultyAthleticsRegistrationsScreenState
     final query = _searchController.text.toLowerCase();
     _filteredRegistrations = _registrations.where((reg) {
       if (query.isNotEmpty && !reg.fullName.toLowerCase().contains(query)) {
-        return false;
-      }
-      if (_selectedCategory != null && reg.role != _selectedCategory) {
         return false;
       }
       if (_selectedDivision != null && reg.division != _selectedDivision) {
@@ -357,24 +353,6 @@ class _FacultyAthleticsRegistrationsScreenState
                     hintText: 'Search Name...',
                     prefixIcon: Icon(Icons.search, size: 20),
                   ),
-                ),
-              ),
-              SizedBox(
-                width: dropdownWidth,
-                child: _filterDropdown(
-                  'Category',
-                  _selectedCategory,
-                  const [
-                    'Athletics',
-                    'Basketball',
-                    'Volleyball',
-                    'Chess',
-                    'Table Tennis'
-                  ],
-                  (v) {
-                    setState(() => _selectedCategory = v);
-                    _applyFilters();
-                  },
                 ),
               ),
               SizedBox(

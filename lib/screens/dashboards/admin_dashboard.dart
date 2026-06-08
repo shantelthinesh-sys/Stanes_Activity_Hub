@@ -3,7 +3,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/app_header.dart';
 import '../../services/supabase_service.dart';
-import 'admin_registrations_screen.dart';
+import 'admin_registrations_home.dart';
 import '../auth/login_screen.dart';
 import '../announcements/admin_upload_announcement_screen.dart';
 
@@ -181,11 +181,14 @@ class _OverviewTabState extends State<_OverviewTab> {
                 Row(
                   children: [
                     TextButton.icon(
-                      onPressed: () => Navigator.push(
+                      onPressed: () {
+                        Navigator.push(
                           context,
                           MaterialPageRoute(
-                              builder: (_) =>
-                                  const AdminRegistrationsScreen())),
+                            builder: (_) => const AdminRegistrationsHome(),
+                          ),
+                        );
+                      },
                       icon: const Icon(Icons.list, color: AppColors.primary),
                       label: const Text('View Registrations',
                           style: TextStyle(color: AppColors.primary)),
@@ -212,7 +215,8 @@ class _OverviewTabState extends State<_OverviewTab> {
                     physics: const NeverScrollableScrollPhysics(),
                     crossAxisSpacing: 12,
                     mainAxisSpacing: 12,
-                    childAspectRatio: 1.0,
+                    childAspectRatio:
+                        1.15, // Increased to handle text scaling/accessibility
                     children: [
                       StatCard(
                           title: 'Total Students',
@@ -725,7 +729,9 @@ class _ProfileTabState extends State<_ProfileTab> {
                 await SupabaseService.signOut();
                 if (!context.mounted) return;
                 Navigator.of(context).pushAndRemoveUntil(
-                  MaterialPageRoute(builder: (_) => const LoginScreen()),
+                  MaterialPageRoute(
+                    builder: (_) => const LoginScreen(),
+                  ),
                   (_) => false,
                 );
               },

@@ -158,8 +158,8 @@ class _AthleticsRegistrationScreenState
     final studentUser = SupabaseService.currentUser;
     if (studentUser == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('Please login again.'),
+        const SnackBar(
+          content: Text('Please login again.'),
           backgroundColor: AppColors.error,
           behavior: SnackBarBehavior.floating,
         ),
@@ -176,7 +176,6 @@ class _AthleticsRegistrationScreenState
         gender: _gender!,
         house: _house!,
         eventName: _eventName!,
-        role: 'student',
       );
 
       if (!context.mounted) return;
@@ -297,7 +296,7 @@ class _AthleticsRegistrationScreenState
                               ),
                               const SizedBox(height: 10),
                               DropdownButtonFormField<String>(
-                                value: _division,
+                                initialValue: _division,
                                 decoration: InputDecoration(
                                   labelText: 'Division',
                                   prefixIcon: const Icon(Icons.shield_outlined,
@@ -335,7 +334,7 @@ class _AthleticsRegistrationScreenState
                                 const SizedBox(height: 10),
                               ],
                               DropdownButtonFormField<String>(
-                                value: _gender,
+                                initialValue: _gender,
                                 decoration: InputDecoration(
                                   labelText: 'Gender',
                                   prefixIcon: const Icon(
@@ -362,7 +361,7 @@ class _AthleticsRegistrationScreenState
                               ),
                               const SizedBox(height: 14),
                               DropdownButtonFormField<String>(
-                                value: _house,
+                                initialValue: _house,
                                 decoration: InputDecoration(
                                   labelText: 'House',
                                   prefixIcon: const Icon(
@@ -395,7 +394,7 @@ class _AthleticsRegistrationScreenState
                               ),
                               const SizedBox(height: 14),
                               DropdownButtonFormField<String>(
-                                value: _eventName,
+                                initialValue: _eventName,
                                 decoration: InputDecoration(
                                   labelText: 'Athletics Event',
                                   prefixIcon: const Icon(Icons.sports,
@@ -494,14 +493,14 @@ class _AthleticsRegistrationScreenState
                       ),
                     ),
                     const SizedBox(height: 18),
-                    Card(
+                    const Card(
                       color: Colors.white,
                       elevation: 2,
                       child: Padding(
-                        padding: const EdgeInsets.all(18),
+                        padding: EdgeInsets.all(18),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
-                          children: const [
+                          children: [
                             Text(
                               'How eligibility works',
                               style: TextStyle(

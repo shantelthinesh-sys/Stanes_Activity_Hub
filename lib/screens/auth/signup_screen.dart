@@ -71,7 +71,6 @@ class _SignupScreenState extends State<SignupScreen> {
         role: _selectedRole.toLowerCase(),
         phoneNumber: _isStudent ? null : _phoneCtrl.text.trim(),
         className: _isStudent ? _selectedClass : null,
-        section: _isStudent ? _selectedSection : null,
         department: _isFaculty ? _departmentCtrl.text.trim() : null,
       );
 

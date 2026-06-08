@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.stanes.stanes_activity_hub"
-    // Required by file_picker: dependency metadata compiled with Android SDK 36.
+    // Stable target for Android 15
     compileSdk = 36
     ndkVersion = flutter.ndkVersion
 

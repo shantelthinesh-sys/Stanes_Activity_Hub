@@ -1,5 +1,7 @@
 import 'package:intl/intl.dart';
 
+enum AthleticsUICategory { track, field, highJump }
+
 // Division options with eligibility age ranges (based on year 2026)
 class AthleticsDivision {
   final String name;
@@ -117,6 +119,15 @@ class AthleticEvent {
       return null;
     }
   }
+
+  static AthleticsUICategory getUICategory(String? eventName) {
+    if (eventName == null) return AthleticsUICategory.track;
+    if (eventName == 'High Jump') return AthleticsUICategory.highJump;
+    final event = fromString(eventName);
+    if (event != null && event.category == 'Field') return AthleticsUICategory.field;
+    return AthleticsUICategory.track;
+    }
+  }
 }
 
 // Athletics Registration Model
@@ -128,7 +139,6 @@ class AthleticsRegistration {
   final String gender;
   final String house;
   final String eventName;
-  final String role;
   final String status;
 
   // Official sheet fields (admin editable)
@@ -153,7 +163,6 @@ class AthleticsRegistration {
     required this.gender,
     required this.house,
     required this.eventName,
-    this.role = 'Runner',
     this.status = 'registered',
     this.place,
     this.performance,
@@ -174,7 +183,6 @@ class AthleticsRegistration {
       'gender': gender,
       'house': house,
       'event_name': eventName,
-      'role': role,
       'status': status,
 
       // Admin editable fields
@@ -198,7 +206,6 @@ class AthleticsRegistration {
       gender: map['gender'] ?? '',
       house: map['house'] ?? '',
       eventName: map['event_name'] ?? '',
-      role: map['role'] ?? 'Runner',
       status: map['status'] ?? 'registered',
       place: map['place']?.toString(),
       performance: map['performance']?.toString(),
@@ -223,7 +230,6 @@ class AthleticsRegistration {
     String? gender,
     String? house,
     String? eventName,
-    String? role,
     String? status,
     String? place,
     String? performance,
@@ -241,14 +247,13 @@ class AthleticsRegistration {
       gender: gender ?? this.gender,
       house: house ?? this.house,
       eventName: eventName ?? this.eventName,
-      role: role ?? this.role,
       status: status ?? this.status,
       place: place ?? this.place,
       performance: performance ?? this.performance,
       reportDate: reportDate ?? this.reportDate,
       venue: venue ?? this.venue,
-      lane: lane ?? this.lane,
-      timing: timing ?? this.timing,
+      lane: lane ?? lane,
+      timing: timing ?? timing,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       createdBy: createdBy ?? this.createdBy,
