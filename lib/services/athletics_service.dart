@@ -657,15 +657,13 @@ class AthleticsService {
         .limit(finalsLaneCount);
 
     final qualifiedList = <Map<String, dynamic>>[];
-    if (qualified is List) {
-      // Filter for non-null timings
-      qualifiedList.addAll(
-        qualified
-            .map((e) => Map<String, dynamic>.from(e as Map))
-            .where((e) => e['timing'] != null)
-            .toList(),
-      );
-    }
+    // Filter for non-null timings
+    qualifiedList.addAll(
+      qualified
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .where((e) => e['timing'] != null)
+          .toList(),
+    );
 
     if (qualifiedList.length >= finalsLaneCount) {
       for (var i = 0; i < qualifiedList.length && i < finalsLaneCount; i++) {
@@ -807,12 +805,14 @@ class AthleticsService {
 
     final qualified = <String, AthleticsHeatRow>{};
     for (final r in heat1Rows) {
-      if (qualifiedIds.contains(r.registrationId))
+      if (qualifiedIds.contains(r.registrationId)) {
         qualified[r.registrationId] = r;
+      }
     }
     for (final r in heat2Rows) {
-      if (qualifiedIds.contains(r.registrationId))
+      if (qualifiedIds.contains(r.registrationId)) {
         qualified[r.registrationId] = r;
+      }
     }
 
     // Clear existing finals and insert qualified

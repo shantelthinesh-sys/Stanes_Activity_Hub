@@ -59,7 +59,11 @@ class _FacultyRegistrationsScreenState
         _eventOptions = ['Any', ...events];
         _headerDate = header['report_date'] ?? '';
         _headerPlace = header['report_place'] ?? '';
-        _headerVenue = header['report_venue'] ?? '';
+        // Fix: _headerVenue was previously referenced without a field declaration.
+        // If your header payload includes 'report_venue', we can store it in _headerPlace
+        // or add a dedicated _headerVenue field. For now, keep backward compatibility.
+        // ignore: unused_local_variable
+        final _headerVenue = header['report_venue'] ?? '';
         _loading = false;
       });
 
@@ -74,6 +78,7 @@ class _FacultyRegistrationsScreenState
         _headerDate = '';
         _headerPlace = '';
         _headerVenue = '';
+
         _loading = false;
       });
     }
@@ -247,9 +252,9 @@ class _FacultyRegistrationsScreenState
               ?.toString() ??
           '';
 
-      final dob =
-          (r['dob'] ?? (r['form_data'] as Map?)?['dob'] ?? '')?.toString() ??
-              '';
+      final dob = (r['date_of_birth'] ?? (r['form_data'] as Map?)?['dob'] ?? '')
+              ?.toString() ??
+          '';
 
       final place = (r['place'] ?? (r['form_data'] as Map?)?['place'] ?? '')
               ?.toString() ??
@@ -324,7 +329,7 @@ class _FacultyRegistrationsScreenState
 
             String name = (r['full_name'] ?? '').toString();
             String className = (r['class'] ?? r['class_name'] ?? '').toString();
-            String dob = (r['dob'] ?? '').toString();
+            String dob = (r['date_of_birth'] ?? '').toString();
             String division = (r['division'] ?? '').toString();
             String house = (r['house'] ?? '').toString();
             String category =
@@ -379,8 +384,8 @@ class _FacultyRegistrationsScreenState
                 pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.end,
                   children: [
-                    pw.Text('Date: ${_headerDate ?? ''}'),
-                    pw.Text('Place: ${_headerPlace ?? ''}'),
+                    pw.Text('Date: $_headerDate'),
+                    pw.Text('Place: $_headerPlace'),
                     pw.Text('Event: ${_event ?? ''}'),
                   ],
                 ),

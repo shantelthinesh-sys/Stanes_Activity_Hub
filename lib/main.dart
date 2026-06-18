@@ -68,7 +68,7 @@ class StanesActivityHub extends StatelessWidget {
       builder: (context, child) {
         return MediaQuery(
           data: MediaQuery.of(context).copyWith(
-              textScaleFactor: 1.0), // Force stable scaling for testing
+              textScaler: const TextScaler.linear(1.0)), // Force stable scaling for testing
           child: child!,
         );
       },
@@ -173,7 +173,7 @@ class _FilterListScreenState extends State<FilterListScreen> {
                 border: OutlineInputBorder(),
               ),
               isDense: true,
-              value: selectedGender,
+              initialValue: selectedGender,
               items: genderOptions
                   .map((g) => DropdownMenuItem(value: g, child: Text(g)))
                   .toList(),
@@ -189,7 +189,7 @@ class _FilterListScreenState extends State<FilterListScreen> {
                 border: OutlineInputBorder(),
               ),
               isDense: true,
-              value: selectedDivision,
+              initialValue: selectedDivision,
               items: divisionOptions
                   .map((d) => DropdownMenuItem(value: d, child: Text(d)))
                   .toList(),

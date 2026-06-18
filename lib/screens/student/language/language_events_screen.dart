@@ -66,7 +66,7 @@ class LanguageEventsScreen extends StatelessWidget {
                                       AppColors.primary.withValues(alpha: 0.06),
                                   borderRadius: BorderRadius.circular(12),
                                 ),
-                                child: Icon(Icons.school,
+                                child: const Icon(Icons.school,
                                     color: AppColors.primary),
                               ),
                               const SizedBox(width: 16),

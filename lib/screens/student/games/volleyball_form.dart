@@ -297,7 +297,7 @@ class _VolleyballFormScreenState extends State<VolleyballFormScreen> {
     String? Function(T?)? validator,
   }) {
     return DropdownButtonFormField<T>(
-      value: value,
+      initialValue: value,
       decoration: InputDecoration(labelText: label),
       items: items
           .map((item) => DropdownMenuItem<T>(

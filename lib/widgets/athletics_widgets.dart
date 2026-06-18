@@ -18,7 +18,7 @@ class CustomTextField extends StatefulWidget {
   final bool readOnly;
 
   const CustomTextField({
-    Key? key,
+    super.key,
     required this.label,
     this.hintText,
     this.controller,
@@ -31,7 +31,7 @@ class CustomTextField extends StatefulWidget {
     this.suffixIcon,
     this.prefixIcon,
     this.readOnly = false,
-  }) : super(key: key);
+  });
 
   @override
   State<CustomTextField> createState() => _CustomTextFieldState();
@@ -101,14 +101,14 @@ class CustomDropdown<T> extends StatelessWidget {
   final String? hint;
 
   const CustomDropdown({
-    Key? key,
+    super.key,
     required this.label,
     required this.items,
     required this.value,
     required this.onChanged,
     this.validator,
     this.hint,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -125,7 +125,7 @@ class CustomDropdown<T> extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         DropdownButtonFormField<T>(
-          value: value,
+          initialValue: value,
           items: items,
           onChanged: onChanged,
           validator: validator,
@@ -151,12 +151,12 @@ class CustomDatePicker extends StatefulWidget {
   final String? Function(DateTime?)? validator;
 
   const CustomDatePicker({
-    Key? key,
+    super.key,
     required this.label,
     required this.onDateChanged,
     this.selectedDate,
     this.validator,
-  }) : super(key: key);
+  });
 
   @override
   State<CustomDatePicker> createState() => _CustomDatePickerState();
@@ -217,9 +217,9 @@ class _CustomDatePickerState extends State<CustomDatePicker> {
                   '${selectedDate.day}/${selectedDate.month}/${selectedDate.year}';
             }
           },
-          decoration: InputDecoration(
+          decoration: const InputDecoration(
             hintText: 'Select Date',
-            suffixIcon: const Icon(Icons.calendar_today),
+            suffixIcon: Icon(Icons.calendar_today),
           ),
           style: GoogleFonts.poppins(
             fontSize: 14,
@@ -239,12 +239,12 @@ class InfoCard extends StatelessWidget {
   final Color? backgroundColor;
 
   const InfoCard({
-    Key? key,
+    super.key,
     required this.title,
     required this.value,
     required this.icon,
     this.backgroundColor,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -295,7 +295,7 @@ class InfoCard extends StatelessWidget {
 class CustomLoadingIndicator extends StatelessWidget {
   final String? message;
 
-  const CustomLoadingIndicator({Key? key, this.message}) : super(key: key);
+  const CustomLoadingIndicator({super.key, this.message});
 
   @override
   Widget build(BuildContext context) {
@@ -303,7 +303,7 @@ class CustomLoadingIndicator extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          CircularProgressIndicator(
+          const CircularProgressIndicator(
             valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
           ),
           if (message != null) ...[
@@ -328,10 +328,10 @@ class ErrorMessage extends StatelessWidget {
   final VoidCallback? onRetry;
 
   const ErrorMessage({
-    Key? key,
+    super.key,
     required this.message,
     this.onRetry,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -339,7 +339,7 @@ class ErrorMessage extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
+          const Icon(
             Icons.error_outline,
             color: AppColors.error,
             size: 48,
@@ -375,11 +375,11 @@ class EventCategoryChip extends StatelessWidget {
   final VoidCallback onTap;
 
   const EventCategoryChip({
-    Key? key,
+    super.key,
     required this.label,
     required this.isSelected,
     required this.onTap,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -421,7 +421,7 @@ class RegistrationSummaryCard extends StatelessWidget {
   final bool isEditable;
 
   const RegistrationSummaryCard({
-    Key? key,
+    super.key,
     required this.studentName,
     required this.division,
     required this.house,
@@ -431,7 +431,7 @@ class RegistrationSummaryCard extends StatelessWidget {
     this.onEdit,
     this.onDelete,
     this.isEditable = false,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -521,7 +521,7 @@ class RegistrationSummaryCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.primary.withOpacity(0.3)),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

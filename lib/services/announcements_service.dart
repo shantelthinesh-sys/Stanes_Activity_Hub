@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/announcement_model.dart';
@@ -21,8 +20,6 @@ class AnnouncementsService {
         .select()
         .eq('category', category)
         .order('created_at', ascending: false);
-
-    if (resp is! List) return [];
     return resp
         .map((e) => AnnouncementModel.fromMap(
               (e as Map).cast<String, dynamic>(),
@@ -37,8 +34,6 @@ class AnnouncementsService {
         .eq('category', 'General')
         .order('created_at', ascending: false)
         .limit(10);
-
-    if (resp is! List) return [];
     return resp
         .map((e) => AnnouncementModel.fromMap(
               (e as Map).cast<String, dynamic>(),

@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:postgrest/postgrest.dart' show PostgrestException;
 import '../models/event_model.dart';
 
 const String _url = 'https://pgcwiehqvtxuyasdnatb.supabase.co';
@@ -37,13 +36,11 @@ class SupabaseService {
           .select()
           .inFilter('key', ['report_date', 'report_place', 'report_venue']);
       final map = <String, String>{};
-      if (resp is List) {
-        for (final item in resp) {
-          final m = Map<String, dynamic>.from(item as Map<String, dynamic>);
-          final k = m['key']?.toString();
-          final v = m['value']?.toString() ?? '';
-          if (k != null) map[k] = v;
-        }
+      for (final item in resp) {
+        final m = Map<String, dynamic>.from(item as Map);
+        final k = m['key']?.toString();
+        final v = m['value']?.toString() ?? '';
+        if (k != null) map[k] = v;
       }
       return {
         'report_date': map['report_date'] ?? '',
@@ -93,6 +90,7 @@ class SupabaseService {
   static AuthUser? _currentUser;
 
   static AuthUser? get currentUser => _currentUser;
+  static String? get authUserId => _client.auth.currentUser?.id;
 
   static Future<void> init() async {
     try {
@@ -281,33 +279,44 @@ class SupabaseService {
       String moduleType,
       String eventName,
       Map<String, dynamic> formData) async {
+    final registrationStudentId = await _resolveRegistrationStudentId(
+      appStudentId: studentId,
+    );
+    final normalizedFormData = Map<String, dynamic>.from(formData);
+    normalizedFormData['app_user_id'] = studentId;
+    normalizedFormData['module_type'] = moduleType;
+    normalizedFormData['event_name'] = eventName;
+
     final payload = {
-      'student_id': studentId,
+      'student_id': registrationStudentId,
       'module_type': moduleType,
       'event_name': eventName,
-      'form_data': formData,
+      'form_data': normalizedFormData,
+      'date_of_birth':
+          normalizedFormData['date_of_birth'] ?? normalizedFormData['dob'],
+      'gender': normalizedFormData['gender'],
+      'division': normalizedFormData['division'],
       'status': 'Pending',
       'created_at': DateTime.now().toIso8601String(),
     };
 
-    final String tableName = 'registrations';
+    const String tableName = 'registrations';
     final String? currentUserId = currentUser?.id;
 
     // Extra debug fields requested by task
-    final dynamic house = formData['house'];
-    final dynamic division = formData['division'];
-
+    final dynamic house = normalizedFormData['house'];
     try {
       debugPrint('[DEBUG][SupabaseInsert] About to INSERT');
       debugPrint('[DEBUG][SupabaseInsert] table=$tableName');
       debugPrint('[DEBUG][SupabaseInsert] currentUser.id=$currentUserId');
+      debugPrint(
+          '[DEBUG][SupabaseInsert] auth student_id=$registrationStudentId');
       debugPrint('[DEBUG][SupabaseInsert] payload=$payload');
       debugPrint('[DEBUG][SupabaseInsert] event_name=$eventName');
       debugPrint('[DEBUG][SupabaseInsert] module_type=$moduleType');
       debugPrint('[DEBUG][SupabaseInsert] house=$house');
 
-      final response =
-          await _client.from(tableName).insert(payload).select().maybeSingle();
+      final response = await _insertRegistrationPayload(payload);
 
       debugPrint(
           '[DEBUG][SupabaseInsert] registrations.insert response: $response');
@@ -341,6 +350,69 @@ class SupabaseService {
 
       rethrow;
     }
+  }
+
+  static Future<String> _resolveRegistrationStudentId({
+    required String appStudentId,
+  }) async {
+    final authUser = _client.auth.currentUser;
+    if (authUser != null) return authUser.id;
+
+    try {
+      final authResponse = await _client.auth.signInAnonymously();
+      final anonymousId = authResponse.user?.id;
+      if (anonymousId != null && anonymousId.isNotEmpty) {
+        debugPrint(
+            '[Supabase] Created anonymous auth session for registration: $anonymousId');
+        return anonymousId;
+      }
+    } catch (e) {
+      debugPrint(
+          '[Supabase] Anonymous auth unavailable; falling back to app user id: $e');
+    }
+
+    return appStudentId;
+  }
+
+  static Future<Map<String, dynamic>?> _insertRegistrationPayload(
+    Map<String, dynamic> payload,
+  ) async {
+    final mutablePayload = Map<String, dynamic>.from(payload);
+
+    while (true) {
+      try {
+        return await _client
+            .from('registrations')
+            .insert(mutablePayload)
+            .select()
+            .maybeSingle();
+      } on PostgrestException catch (e) {
+        final missingColumn = _missingColumnFromPostgrest(e);
+        if (missingColumn != null &&
+            mutablePayload.containsKey(missingColumn)) {
+          debugPrint(
+              '[Supabase] registrations column "$missingColumn" not found; retrying without it.');
+          mutablePayload.remove(missingColumn);
+          continue;
+        }
+        rethrow;
+      }
+    }
+  }
+
+  static String? _missingColumnFromPostgrest(PostgrestException e) {
+    final text = '${e.message} ${e.details} ${e.hint}';
+    final patterns = [
+      RegExp(r"Could not find the '([^']+)' column"),
+      RegExp(r'column "([^"]+)" of relation "[^"]+" does not exist'),
+      RegExp(r"Could not find a relationship between '([^']+)'"),
+    ];
+
+    for (final pattern in patterns) {
+      final match = pattern.firstMatch(text);
+      if (match != null) return match.group(1);
+    }
+    return null;
   }
 
   static List<EventModel> _parseEvents(dynamic response) {
@@ -377,7 +449,7 @@ class SupabaseService {
             'event_name': a['event_name'],
             'form_data': {
               'full_name': a['full_name'],
-              'dob': a['dob'],
+              'dob': a['date_of_birth'] ?? a['dob'],
               'division': a['division'],
               'gender': a['gender'],
               'house': a['house'],
@@ -409,7 +481,7 @@ class SupabaseService {
         debugPrint(
             '[Supabase][PostgrestException] tableExists error for $tableName: message=${e.message} code=${e.code} details=${e.details}');
         if (e.code == 'PGRST205' ||
-            (e.message?.contains("Could not find the table") == true)) {
+            (e.message.contains("Could not find the table") == true)) {
           return false;
         }
       }
@@ -443,7 +515,7 @@ class SupabaseService {
     // connectivity
     try {
       final user = _client.auth.currentUser;
-      result['auth_user'] = user == null ? null : user.id;
+      result['auth_user'] = user?.id;
     } catch (e) {
       result['auth_user'] = 'error: $e';
     }
@@ -532,12 +604,28 @@ class SupabaseService {
   // ──────────────────────────────────────────────────────────────────────────
 
   static Future<List<Map<String, dynamic>>> _fetchAllAthleticsRows() async {
+    final t0 = DateTime.now();
+    debugPrint('🔄 [SupabaseService] Fetching athletics_registrations...');
     try {
       final response = await _client.from('athletics_registrations').select();
-      return (response as List<dynamic>)
+      final ms = DateTime.now().difference(t0).inMilliseconds;
+      final list = response as List<dynamic>;
+      debugPrint(
+          '✅ [SupabaseService] Fetch success. rows=${list.length} elapsed=${ms}ms');
+      if (list.isNotEmpty) {
+        final sample = Map<String, dynamic>.from(list.first as Map);
+        debugPrint('📌 [SupabaseService] Sample row keys: ${sample.keys}');
+      } else {
+        debugPrint(
+            '⚠️ [SupabaseService] athletics_registrations response is empty. elapsed=${ms}ms');
+      }
+      // Avoid dumping the full raw response (can be huge and slow logs/UI)
+      return list
           .map((e) => Map<String, dynamic>.from(e as Map<String, dynamic>))
           .toList();
-    } catch (_) {
+    } catch (e, st) {
+      debugPrint('❌ [SupabaseService] _fetchAllAthleticsRows ERROR: $e');
+      debugPrint('❌ [SupabaseService] Stack trace: $st');
       return [];
     }
   }
@@ -577,14 +665,12 @@ class SupabaseService {
     required String eventName,
   }) async {
     // Insert into athletics-specific table (keeps existing slot checks and admin UX intact).
-    // IMPORTANT: Table columns are:
-    // full_name, dob, gender, division, house, event_name, created_at
-    // Do NOT use date_of_birth.
-    // Do NOT send extra keys that aren’t columns.
+    // Table columns are (see supabase_athletics.sql):
+    // full_name, date_of_birth, gender, division, house, event_name, created_at
 
     final athPayload = <String, dynamic>{
       'full_name': fullName.trim(),
-      'dob': dateOfBirth.toIso8601String().split('T').first,
+      'date_of_birth': dateOfBirth.toIso8601String().split('T').first,
       'gender': gender,
       'division': division,
       'house': house,
@@ -616,38 +702,58 @@ class SupabaseService {
       rethrow;
     }
 
-    // Also insert a unified registration row so Admin -> All Registrations can show it.
+    // Best-effort mirror insert into unified registrations table.
+    // Non-fatal: athletics_registrations is the source of truth for athletics submission.
     try {
-      // Mirror into unified registrations table; form_data should match reasonable keys.
-      final formData = {
-        'full_name': fullName.trim(),
-        'dob': dateOfBirth.toIso8601String().split('T').first,
-        'date_of_birth': dateOfBirth.toIso8601String(),
-        'division': division,
-        'gender': gender,
-        'house': house,
-        'place': null,
-        'performance': null,
-      };
-      final regPayload = {
-        'student_id': _currentUser?.id,
-        'module_type': 'Athletics',
-        'event_name': eventName,
-        'form_data': formData,
-        'status': 'Pending',
-        'created_at': DateTime.now().toIso8601String(),
-      };
-      debugPrint('[Supabase] Attempting mirror insert into registrations.');
-      debugPrint('[Supabase] registrations (mirror) payload: $regPayload');
-      final regResp = await _client
-          .from('registrations')
-          .insert(regPayload)
-          .select()
-          .maybeSingle();
-      debugPrint('[Supabase] registrations.insert response (mirror): $regResp');
+      final studentId = _currentUser?.id;
+      if (studentId == null || studentId.isEmpty) {
+        debugPrint(
+            '[Supabase][Athletics] Mirror skipped: current user id is null/empty');
+      } else {
+        // NOTE: Your unified `registrations` schema includes `event_id` (NOT NULL) via FK.
+        // This mirror currently only has `event_name`, so it may fail due to constraints/RLS.
+        // Keep it best-effort by swallowing any PostgrestException.
+        final formData = {
+          'full_name': fullName.trim(),
+          'dob': dateOfBirth.toIso8601String().split('T').first,
+          'date_of_birth': dateOfBirth.toIso8601String().split('T').first,
+          'division': division,
+          'gender': gender,
+          'house': house,
+          'place': null,
+          'performance': null,
+        };
+
+        final regPayload = {
+          'student_id': studentId,
+          'module_type': 'Athletics',
+          'event_name': eventName,
+          'form_data': formData,
+          'status': 'Pending',
+          'created_at': DateTime.now().toIso8601String(),
+        };
+
+        debugPrint(
+            '[Supabase][Athletics] Attempting mirror insert into registrations');
+        debugPrint(
+            '[Supabase][Athletics] mirror registrations payload: $regPayload');
+
+        final regResp = await _client
+            .from('registrations')
+            .insert(regPayload)
+            .select()
+            .maybeSingle();
+
+        debugPrint(
+            '[Supabase][Athletics] registrations.insert response (mirror): $regResp');
+      }
+    } on PostgrestException catch (e) {
+      debugPrint(
+          '[Supabase][Athletics][Mirror] PostgrestException: message=${e.message} details=${e.details} hint=${e.hint} code=${e.code}');
+      // Non-fatal.
     } catch (e) {
-      debugPrint('[Supabase] registrations.insert (mirror) error: $e');
-      // Non-fatal: athletics insertion succeeded; unified registrations table may be missing or restricted.
+      debugPrint('[Supabase][Athletics][Mirror] error: $e');
+      // Non-fatal.
     }
   }
 
@@ -712,7 +818,7 @@ class SupabaseService {
     final payload = <String, dynamic>{};
     if (fullName != null) payload['full_name'] = fullName.trim();
     if (dateOfBirth != null) {
-      payload['dob'] = dateOfBirth.toIso8601String().split('T').first;
+      payload['date_of_birth'] = dateOfBirth.toIso8601String().split('T').first;
     }
     if (division != null) payload['division'] = division;
     if (gender != null) payload['gender'] = gender;
@@ -768,10 +874,10 @@ class SupabaseService {
 
       final eventDetails = eventResp is Map<String, dynamic> ? eventResp : null;
       final isTiming =
-          eventDetails?['event_type']?.toString().toLowerCase() == 'timing' ??
-              true;
+          eventDetails?['event_type']?.toString().toLowerCase() == 'timing';
 
-      debugPrint('[Supabase] Event type: ${isTiming ? 'timing' : 'distance'}');
+      debugPrint(
+          '[Supabase] Event type: ${isTiming == true ? 'timing' : 'distance'}');
 
       // Query athletics_registrations with performance data
       var query = _client
@@ -787,9 +893,6 @@ class SupabaseService {
       }
 
       final registrations = await query;
-      if (registrations is! List) {
-        throw Exception('Invalid registrations response');
-      }
 
       // Group by heat (we need to infer heats from the data)
       // For now, split into two groups: first half = heat 1, second half = heat 2
@@ -896,8 +999,6 @@ class SupabaseService {
           .select()
           .order('lane', ascending: true);
 
-      if (response is! List) return [];
-
       final filtered = response.where((row) {
         final m = Map<String, dynamic>.from(row as Map);
         final eventOk = m['event_name']?.toString() == eventName;
@@ -923,12 +1024,7 @@ class SupabaseService {
       final response = await query;
       */
 
-      if (response is List) {
-        return response
-            .map((e) => Map<String, dynamic>.from(e as Map))
-            .toList();
-      }
-      return [];
+      return response.map((e) => Map<String, dynamic>.from(e as Map)).toList();
     } catch (e) {
       debugPrint('[Supabase] fetchFinals error: $e');
       return [];

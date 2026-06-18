@@ -23,9 +23,6 @@ class _AdminAthleticsScreenState extends State<AdminAthleticsScreen> {
   List<AthleticsRegistration> _registrations = [];
   List<AthleticsRegistration> _filteredRegistrations = [];
 
-  List<AthleticsRegistration> get _baseFilteredRegistrations =>
-      _filteredRegistrations;
-
   bool _isLoading = true;
   String? _errorMessage;
 
@@ -147,7 +144,8 @@ class _AdminAthleticsScreenState extends State<AdminAthleticsScreen> {
           Expanded(
             child: _isLoading
                 ? const CustomLoadingIndicator(
-                    message: 'Loading registrations...')
+                    message: 'Loading registrations...',
+                  )
                 : _errorMessage != null
                     ? ErrorMessage(
                         message: _errorMessage!,
@@ -155,28 +153,21 @@ class _AdminAthleticsScreenState extends State<AdminAthleticsScreen> {
                       )
                     : _filteredRegistrations.isEmpty
                         ? Center(
-                            child: Text('No registrations found',
-                                style: GoogleFonts.poppins()))
-                        : Scrollbar(
-                            controller: _horizontalScrollController,
-                            thumbVisibility: true,
-                            child: SingleChildScrollView(
-                              scrollDirection: Axis.vertical,
-                              child: SingleChildScrollView(
-                                controller: _horizontalScrollController,
-                                scrollDirection: Axis.horizontal,
-                                child: Padding(
-                                  padding: const EdgeInsets.all(24.0),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      _buildDataTable(),
-                                      const SizedBox(height: 60),
-                                      _buildSignatures(),
-                                    ],
-                                  ),
-                                ),
+                            child: Text(
+                              'No registrations found',
+                              style: GoogleFonts.poppins(),
+                            ),
+                          )
+                        : SingleChildScrollView(
+                            child: Padding(
+                              padding: const EdgeInsets.all(24.0),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _buildDataTable(),
+                                  const SizedBox(height: 60),
+                                  _buildSignatures(),
+                                ],
                               ),
                             ),
                           ),
@@ -277,7 +268,7 @@ class _AdminAthleticsScreenState extends State<AdminAthleticsScreen> {
           return DataRow(cells: [
             DataCell(Text('${index + 1}')),
             DataCell(Text(reg.fullName)),
-            DataCell(const Text('-')), // Class placeholder
+            const DataCell(Text('-')), // Class placeholder
             DataCell(Text(DateFormat('dd/MM/yyyy').format(reg.dateOfBirth))),
             DataCell(Text(reg.division)),
             DataCell(Text(reg.house)),

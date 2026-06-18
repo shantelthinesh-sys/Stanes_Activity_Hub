@@ -21,6 +21,7 @@ class AdminAthleticsRegistrationsScreen extends StatefulWidget {
 class _AdminAthleticsRegistrationsScreenState
     extends State<AdminAthleticsRegistrationsScreen> {
   bool _loading = true;
+  String _debugInfo = 'Initializing...';
   List<Map<String, dynamic>> _rows = [];
 
   String? _selectedGender; // Boys / Girls
@@ -56,25 +57,82 @@ class _AdminAthleticsRegistrationsScreenState
   }
 
   Future<void> _load() async {
-    setState(() => _loading = true);
-
-    final rows = await SupabaseService.fetchAllAthleticsRegistrations(
-      eventName: _selectedEvent,
-      division: _selectedDivision != null
-          ? _divisionToBackend[_selectedDivision]
-          : null,
-      // Requirements: do NOT change backend structure.
-      // We fetch without house filter but still show House in the table.
-      house: null,
-      gender:
-          _selectedGender != null ? _genderToBackend[_selectedGender] : null,
-    );
-
-    if (!mounted) return;
+    debugPrint('📱 [AdminAthleticsRegistrationsScreen] _load() called');
     setState(() {
-      _rows = rows;
-      _loading = false;
+      _loading = true;
+      _debugInfo = 'Fetching...';
     });
+
+    try {
+      final rows = await SupabaseService.fetchAllAthleticsRegistrations(
+        eventName: _selectedEvent,
+        division: _selectedDivision != null
+            ? _divisionToBackend[_selectedDivision]
+            : null,
+        house: null,
+        gender:
+            _selectedGender != null ? _genderToBackend[_selectedGender] : null,
+      );
+
+      debugPrint(
+          '📱 [AdminAthleticsRegistrationsScreen] Fetched ${rows.length} rows');
+      if (rows.isEmpty) {
+        debugPrint(
+            '⚠️ [AdminAthleticsRegistrationsScreen] No rows returned. Check RLS policies.');
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _rows = rows;
+        _loading = false;
+        _debugInfo = '✅ Loaded ${rows.length} entries';
+      });
+    } catch (e, st) {
+      debugPrint('❌ [AdminAthleticsRegistrationsScreen] Error: $e');
+      debugPrint('❌ Stack: $st');
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _debugInfo = '❌ Error: $e';
+          _rows = [];
+        });
+      }
+    }
+  }
+
+  Future<void> _loadAll() async {
+    debugPrint(
+        '🔄 [AdminAthleticsRegistrationsScreen] _loadAll() - bypassing filters');
+    setState(() {
+      _loading = true;
+      _debugInfo = 'Loading ALL (no filters)...';
+      _selectedGender = null;
+      _selectedEvent = null;
+      _selectedDivision = null;
+    });
+
+    try {
+      final rows = await SupabaseService.fetchAllAthleticsRegistrations();
+      debugPrint(
+          '🔄 [AdminAthleticsRegistrationsScreen] _loadAll returned ${rows.length} rows');
+
+      if (!mounted) return;
+      setState(() {
+        _rows = rows;
+        _loading = false;
+        _debugInfo = '✅ ALL: ${rows.length} entries (no filters)';
+      });
+    } catch (e, st) {
+      debugPrint('❌ [AdminAthleticsRegistrationsScreen] _loadAll error: $e');
+      debugPrint('❌ Stack: $st');
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _debugInfo = '❌ Error loading all: $e';
+          _rows = [];
+        });
+      }
+    }
   }
 
   List<Map<String, dynamic>> get _table1Rows => _rows;
@@ -99,6 +157,37 @@ class _AdminAthleticsRegistrationsScreenState
                   color: Colors.white,
                   size: 20,
                 ),
+              ),
+            ),
+            // DEBUG INFO BAR
+            Container(
+              color: Colors.amber.shade100,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      _debugInfo,
+                      style:
+                          const TextStyle(fontSize: 12, color: Colors.black87),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  SizedBox(
+                    height: 28,
+                    child: ElevatedButton(
+                      onPressed: _loadAll,
+                      style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        backgroundColor: Colors.blue.shade700,
+                      ),
+                      child: const Text('Load All',
+                          style: TextStyle(fontSize: 11, color: Colors.white)),
+                    ),
+                  ),
+                ],
               ),
             ),
             Padding(
@@ -200,7 +289,7 @@ class _AdminAthleticsRegistrationsScreenState
       width: width,
       child: DropdownButtonFormField<String>(
         isExpanded: true,
-        value: value,
+        initialValue: value,
         decoration: InputDecoration(
           labelText: label,
           contentPadding: const EdgeInsets.symmetric(horizontal: 12),
@@ -222,7 +311,7 @@ class _AdminAthleticsRegistrationsScreenState
     // Performance (1st, 2nd, 3rd chances) | BEST PERFORMANCE | PLACE
 
     return Scrollbar(
-      thumbVisibility: true,
+      thumbVisibility: false,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: DataTable(
@@ -259,7 +348,7 @@ class _AdminAthleticsRegistrationsScreenState
               .toList(),
           rows: List.generate(rows.length, (i) {
             final r = rows[i];
-            final dobRaw = r['dob']?.toString();
+            final dobRaw = r['date_of_birth']?.toString();
             String dobStr = '';
             if (dobRaw != null && dobRaw.isNotEmpty) {
               try {
@@ -303,7 +392,7 @@ class _AdminAthleticsRegistrationsScreenState
     // Heights: 1.20m..1.45m each with 3 attempts |
     // Best Height Cleared | Place
 
-    final heights = const [
+    const heights = [
       '1.20m',
       '1.25m',
       '1.30m',
@@ -349,7 +438,7 @@ class _AdminAthleticsRegistrationsScreenState
     addCol('Place');
 
     return Scrollbar(
-      thumbVisibility: true,
+      thumbVisibility: false,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: DataTable(
@@ -359,7 +448,7 @@ class _AdminAthleticsRegistrationsScreenState
           rows: List.generate(rows.length, (i) {
             final r = rows[i];
 
-            final dobRaw = r['dob']?.toString();
+            final dobRaw = r['date_of_birth']?.toString();
             String dobStr = '';
             if (dobRaw != null && dobRaw.isNotEmpty) {
               try {

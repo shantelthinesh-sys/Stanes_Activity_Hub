@@ -110,15 +110,15 @@ class _SupabaseDiagnosticsScreenState extends State<SupabaseDiagnosticsScreen> {
             if (_diag == null)
               const Text('No diagnostics yet')
             else ...[
-              Text('Diagnostics result:',
-                  style: const TextStyle(fontWeight: FontWeight.bold)),
+              const Text('Diagnostics result:',
+                  style: TextStyle(fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
               ..._diag!.entries.map((e) {
                 return Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Text('${e.key}: ${e.value}'),
                 );
-              }).toList(),
+              }),
               const SizedBox(height: 12),
               Row(
                 children: [

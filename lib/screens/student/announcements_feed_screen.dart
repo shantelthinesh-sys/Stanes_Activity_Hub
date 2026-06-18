@@ -155,7 +155,7 @@ class _AnnouncementCard extends StatelessWidget {
                     ),
                     child: Text(
                       announcement.fileType!.toUpperCase(),
-                      style: TextStyle(
+                      style: const TextStyle(
                           fontSize: 11,
                           color: AppColors.textSecondary,
                           fontWeight: FontWeight.w700),
@@ -168,19 +168,19 @@ class _AnnouncementCard extends StatelessWidget {
               announcement.description,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
+              style: const TextStyle(
                   color: AppColors.textSecondary, fontSize: 13, height: 1.5),
             ),
             const SizedBox(height: 12),
             Row(
               children: [
-                Icon(Icons.access_time_outlined,
+                const Icon(Icons.access_time_outlined,
                     size: 16, color: AppColors.textSecondary),
                 const SizedBox(width: 6),
                 Text(
                   '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}',
                   style:
-                      TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                      const TextStyle(color: AppColors.textSecondary, fontSize: 12),
                 ),
               ],
             ),

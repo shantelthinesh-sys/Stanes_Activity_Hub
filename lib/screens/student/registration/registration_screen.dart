@@ -38,8 +38,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     if (cat == 'language') return 'Topic';
     if (cat == 'music') return 'Instrument / Type';
     if (cat == 'sports') return 'Team Name / Role';
-    if (cat.contains('extra') || cat.contains('extracurricular'))
+    if (cat.contains('extra') || cat.contains('extracurricular')) {
       return 'Activity Role';
+    }
     return 'Details';
   }
 
@@ -128,7 +129,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                             AppTextField(
                               label: 'Full Name',
                               controller: _nameCtrl,
-                              prefixIcon: Icon(Icons.person_outline,
+                              prefixIcon: const Icon(Icons.person_outline,
                                   color: AppColors.primary),
                               validator: (v) => v == null || v.trim().isEmpty
                                   ? 'Name is required'
@@ -155,7 +156,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                               initialValue: _house,
                               decoration: InputDecoration(
                                 labelText: 'House',
-                                prefixIcon: Icon(Icons.location_city_outlined,
+                                prefixIcon: const Icon(Icons.location_city_outlined,
                                     color: AppColors.primary),
                                 filled: true,
                                 fillColor: AppColors.surface,

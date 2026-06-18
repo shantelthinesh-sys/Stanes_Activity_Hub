@@ -1,4 +1,5 @@
 /// Top Inter House Athletic Meet 2026-27
+library;
 
 ///
 /// Business rule: division eligibility is based on Date of Birth and the

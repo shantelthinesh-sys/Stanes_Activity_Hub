@@ -1,0 +1,2 @@
+Attempted Basketball UI changes but spec requires insertion below 'Team Name / Role' anchor which is not present in lib/screens/student/games/basketball_form.dart. Repo-wide scanning via search_files fails due to missing ripgrep.
+

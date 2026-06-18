@@ -6,7 +6,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/athletics_widgets.dart';
 
 class FacultyAthleticsViewScreen extends StatefulWidget {
-  const FacultyAthleticsViewScreen({Key? key}) : super(key: key);
+  const FacultyAthleticsViewScreen({super.key});
 
   @override
   State<FacultyAthleticsViewScreen> createState() =>
@@ -287,7 +287,7 @@ class _FacultyAthleticsViewScreenState
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
-                color: color.withOpacity(0.2),
+                color: color.withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(

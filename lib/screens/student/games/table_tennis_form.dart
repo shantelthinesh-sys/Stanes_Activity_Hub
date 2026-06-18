@@ -334,7 +334,7 @@ class _TableTennisFormScreenState extends State<TableTennisFormScreen> {
     String? Function(T?)? validator,
   }) {
     return DropdownButtonFormField<T>(
-      value: value,
+      initialValue: value,
       decoration: InputDecoration(labelText: label),
       items: items
           .map(

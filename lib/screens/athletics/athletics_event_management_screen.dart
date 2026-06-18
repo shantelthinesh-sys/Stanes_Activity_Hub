@@ -10,9 +10,9 @@ import '../../services/athletics_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/athletics_widgets.dart';
 import 'widgets/heat_table_widget.dart';
-import 'widgets/finals_table_widget.dart';
-import 'widgets/field_event_table_widget.dart';
-import 'widgets/high_jump_table_widget.dart';
+// import 'widgets/finals_table_widget.dart';
+// import 'widgets/field_event_table_widget.dart';
+// import 'widgets/high_jump_table_widget.dart';
 
 class AthleticsEventManagementScreen extends StatefulWidget {
   final String userRole; // 'admin' | 'faculty'
@@ -35,15 +35,12 @@ class _AthleticsEventManagementScreenState
   bool get isAdminOrFaculty =>
       widget.userRole == 'admin' || widget.userRole == 'faculty';
 
-  bool _loading = false;
-  String? _error;
-
-  String? _selectedEvent;
-  String? _selectedDivision;
-
   List<AthleticsHeatRow> _heat1 = [];
   List<AthleticsHeatRow> _heat2 = [];
   List<AthleticsFinalRow> _finals = [];
+
+  bool _loading = false;
+  String? _error;
 
   AthleticsUICategory get _uiCategory => _controller.uiCategory;
 
@@ -53,7 +50,10 @@ class _AthleticsEventManagementScreenState
   }
 
   Future<void> _refreshTables() async {
-    if (_selectedEvent == null || _selectedDivision == null) return;
+    if (_controller.selectedEvent == null ||
+        _controller.selectedDivision == null) {
+      return;
+    }
     setState(() {
       _loading = true;
       _error = null;
@@ -61,18 +61,18 @@ class _AthleticsEventManagementScreenState
 
     try {
       final heat1 = await _service.fetchHeats(
-        eventName: _selectedEvent!,
-        division: _selectedDivision!,
+        eventName: _controller.selectedEvent!,
+        division: _controller.selectedDivision!,
         heatNumber: 1,
       );
       final heat2 = await _service.fetchHeats(
-        eventName: _selectedEvent!,
-        division: _selectedDivision!,
+        eventName: _controller.selectedEvent!,
+        division: _controller.selectedDivision!,
         heatNumber: 2,
       );
       final finals = await _service.fetchFinals(
-        eventName: _selectedEvent!,
-        division: _selectedDivision!,
+        eventName: _controller.selectedEvent!,
+        division: _controller.selectedDivision!,
       );
 
       if (!mounted) return;
@@ -91,7 +91,8 @@ class _AthleticsEventManagementScreenState
   }
 
   Future<void> _ensureGenerated() async {
-    if (_selectedEvent == null || _selectedDivision == null) {
+    if (_controller.selectedEvent == null ||
+        _controller.selectedDivision == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
             content: Text('Please select an Event and Division first')),
@@ -106,8 +107,8 @@ class _AthleticsEventManagementScreenState
 
     try {
       await _service.generateHeatsAndFinals(
-        eventName: _selectedEvent!,
-        division: _selectedDivision!,
+        eventName: _controller.selectedEvent!,
+        division: _controller.selectedDivision!,
         maxParticipants: 8,
         bestFromHeatCount: 2,
         finalsLaneCount: 4,
@@ -121,7 +122,8 @@ class _AthleticsEventManagementScreenState
   }
 
   Future<void> _continueToFinals() async {
-    if (_selectedEvent == null || _selectedDivision == null) {
+    if (_controller.selectedEvent == null ||
+        _controller.selectedDivision == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
             content: Text('Please select an Event and Division first')),
@@ -136,8 +138,8 @@ class _AthleticsEventManagementScreenState
 
     try {
       await _service.generateFinalsFromHeats(
-        eventName: _selectedEvent!,
-        division: _selectedDivision!,
+        eventName: _controller.selectedEvent!,
+        division: _controller.selectedDivision!,
         bestFromHeatCount: 2,
       );
       await _refreshTables();
@@ -155,7 +157,8 @@ class _AthleticsEventManagementScreenState
 
   Future<void> _shuffleHeatLanes(int heatNumber) async {
     if (!isAdminOrFaculty) return;
-    if (_selectedEvent == null || _selectedDivision == null) return;
+    if (_controller.selectedEvent == null ||
+        _controller.selectedDivision == null) return;
 
     setState(() {
       _loading = true;
@@ -164,8 +167,8 @@ class _AthleticsEventManagementScreenState
 
     try {
       await _service.shuffleHeatLanes(
-        eventName: _selectedEvent!,
-        division: _selectedDivision!,
+        eventName: _controller.selectedEvent!,
+        division: _controller.selectedDivision!,
         heatNumber: heatNumber,
         minLane: 1,
         maxLane: 4,
@@ -180,7 +183,8 @@ class _AthleticsEventManagementScreenState
 
   Future<void> _shuffleFinalsLanes() async {
     if (!isAdminOrFaculty) return;
-    if (_selectedEvent == null || _selectedDivision == null) return;
+    if (_controller.selectedEvent == null ||
+        _controller.selectedDivision == null) return;
 
     setState(() {
       _loading = true;
@@ -189,8 +193,8 @@ class _AthleticsEventManagementScreenState
 
     try {
       await _service.shuffleFinalsLanes(
-        eventName: _selectedEvent!,
-        division: _selectedDivision!,
+        eventName: _controller.selectedEvent!,
+        division: _controller.selectedDivision!,
         minLane: 1,
         maxLane: 4,
       );
@@ -209,20 +213,21 @@ class _AthleticsEventManagementScreenState
     required num? timing,
   }) async {
     if (!isAdminOrFaculty) return;
-    if (_selectedEvent == null || _selectedDivision == null) return;
+    if (_controller.selectedEvent == null ||
+        _controller.selectedDivision == null) return;
 
     try {
       if (isFinal) {
         await _service.updateFinalTiming(
-          eventName: _selectedEvent!,
-          division: _selectedDivision!,
+          eventName: _controller.selectedEvent!,
+          division: _controller.selectedDivision!,
           registrationId: registrationId,
           timing: timing,
         );
       } else {
         await _service.updateHeatTiming(
-          eventName: _selectedEvent!,
-          division: _selectedDivision!,
+          eventName: _controller.selectedEvent!,
+          division: _controller.selectedDivision!,
           heatNumber: heatNumber,
           registrationId: registrationId,
           timing: timing,
@@ -238,9 +243,6 @@ class _AthleticsEventManagementScreenState
   }
 
   Widget _buildEventDivisionFilters() {
-    final events = AthleticEvent.events.map((e) => e.name).toList();
-    final divisions = AthleticsDivision.divisions.map((d) => d.name).toList();
-
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       color: AppColors.surface,
@@ -256,10 +258,15 @@ class _AthleticsEventManagementScreenState
               value: _controller.selectedEvent,
               hint: const Text('Event'),
               items: AthleticEvent.events
-                  .map((e) => DropdownMenuItem(value: e, child: Text(e)))
+                  .map((e) => DropdownMenuItem(
+                        value: e.name,
+                        child: Text(e.name),
+                      ))
                   .toList(),
               onChanged: (v) {
-                _controller.setSelectedEvent(v);
+                setState(() {
+                  _controller.setSelectedEvent(v);
+                });
               },
             ),
           ),
@@ -270,10 +277,19 @@ class _AthleticsEventManagementScreenState
               value: _controller.selectedDivision,
               hint: const Text('Division'),
               items: AthleticsDivision.divisions
-                  .map((d) => DropdownMenuItem(value: d, child: Text(d)))
+                  .map((d) => DropdownMenuItem(
+                        value: d.name,
+                        child: Text(d.name),
+                      ))
                   .toList(),
               onChanged: (v) {
-                _controller.setSelectedDivision(v);
+                setState(() {
+                  _controller.setSelectedDivision(v);
+                });
+                if (_controller.selectedEvent != null &&
+                    _controller.selectedDivision != null) {
+                  _refreshTables();
+                }
               },
             ),
           ),
@@ -568,23 +584,18 @@ class _AthleticsEventManagementScreenState
   }
 
   // =========================
-  // 🔥 STRICT REPLACEMENT
+  // UI Rendering
   // =========================
 
   Widget _renderEventTables() {
     switch (_uiCategory) {
       case AthleticsUICategory.field:
-        return FieldEventTableWidget(
-          registrations: _controller.fieldRegistrations,
-          controller: _controller,
-        );
+        return buildFieldEventTable();
       case AthleticsUICategory.highJump:
-        return HighJumpTableWidget(
-          registrations: _controller.fieldRegistrations,
-          controller: _controller,
-        );
+        return buildHighJumpTable();
       case AthleticsUICategory.track:
-        return _buildHeatsArea();
+      default:
+        return buildHeats();
     }
   }
 
@@ -702,9 +713,9 @@ class _AthleticsEventManagementScreenState
                 const DataCell(Text('—')),
                 const DataCell(Text('—')),
                 const DataCell(Text('—')),
-                DataCell(Text(_selectedDivision ?? '')),
+                DataCell(Text(_controller.selectedDivision ?? '')),
                 const DataCell(Text('—')),
-                DataCell(Text(_selectedEvent ?? '')),
+                DataCell(Text(_controller.selectedEvent ?? '')),
                 const DataCell(Text('')),
                 const DataCell(Text('')),
                 const DataCell(Text('')),
@@ -719,7 +730,7 @@ class _AthleticsEventManagementScreenState
   }
 
   Widget buildHighJumpTable() {
-    final heights = const ['1.20', '1.25', '1.30', '1.35', '1.40', '1.45'];
+    const heights = ['1.20', '1.25', '1.30', '1.35', '1.40', '1.45'];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -761,9 +772,9 @@ class _AthleticsEventManagementScreenState
                 const DataCell(Text('—')),
                 const DataCell(Text('—')),
                 const DataCell(Text('—')),
-                DataCell(Text(_selectedDivision ?? '')),
+                DataCell(Text(_controller.selectedDivision ?? '')),
                 const DataCell(Text('—')),
-                ...heights.map((_) => const DataCell(Text(''))).toList(),
+                ...heights.map((_) => const DataCell(Text(''))),
                 const DataCell(Text('—')),
                 const DataCell(Text('—')),
               ]);
@@ -798,6 +809,8 @@ class _AthleticsEventManagementScreenState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Text(
+                      "UI TYPE: ${_uiCategory.toString()}"), // 👈 ADD THIS LINE
                   _renderEventTables(),
                 ],
               ),

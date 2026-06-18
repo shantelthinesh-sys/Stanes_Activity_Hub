@@ -13,7 +13,7 @@ class EventDetailScreen extends StatefulWidget {
 }
 
 class _EventDetailScreenState extends State<EventDetailScreen> {
-  bool _isRegistering = false;
+  final bool _isRegistering = false;
   bool _registered = false;
 
   @override

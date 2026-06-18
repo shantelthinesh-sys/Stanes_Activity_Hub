@@ -49,14 +49,20 @@ class _FacultyAthleticsRegistrationsScreenState
     if (!mounted) return;
     setState(() => _isLoading = true);
     try {
+      debugPrint(
+          '📱 [FacultyAthleticsRegistrationsScreen] Fetching registrations...');
       final rows = await SupabaseService.fetchAllAthleticsRegistrations();
+      debugPrint(
+          '✅ [FacultyAthleticsRegistrationsScreen] Fetched ${rows.length} rows');
       final regs = rows.map((r) => AthleticsRegistration.fromMap(r)).toList();
       if (!mounted) return;
       setState(() {
         _registrations = regs;
         _applyFilters();
       });
-    } catch (e) {
+    } catch (e, st) {
+      debugPrint('❌ [FacultyAthleticsRegistrationsScreen] Error: $e');
+      debugPrint('❌ Stack: $st');
       if (mounted) setState(() => _errorMessage = e.toString());
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -445,7 +451,7 @@ class _FacultyAthleticsRegistrationsScreenState
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              SizedBox(width: 24),
+              const SizedBox(width: 24),
               Expanded(
                 child: Text(
                   'INTER HOUSE ATHLETIC MEET',

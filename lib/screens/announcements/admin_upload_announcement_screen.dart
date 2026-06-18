@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 
-import '../../models/announcement_model.dart';
 
 import '../../services/announcements_service.dart';
 import '../../theme/app_theme.dart';
@@ -93,7 +92,9 @@ class _AdminUploadAnnouncementScreenState
     if (lower.endsWith('.pdf')) return null;
     if (lower.endsWith('.jpg') ||
         lower.endsWith('.jpeg') ||
-        lower.endsWith('.png')) return null;
+        lower.endsWith('.png')) {
+      return null;
+    }
     return 'Unsupported file type. Use PDF/JPG/JPEG/PNG.';
   }
 
@@ -185,7 +186,7 @@ class _AdminUploadAnnouncementScreenState
                 ),
                 const SizedBox(height: 14),
                 DropdownButtonFormField<String>(
-                  value: _category,
+                  initialValue: _category,
                   decoration: InputDecoration(
                     labelText: 'Category',
                     prefixIcon: const Icon(Icons.category_outlined,
@@ -220,7 +221,7 @@ class _AdminUploadAnnouncementScreenState
                   },
                 ),
                 const SizedBox(height: 18),
-                Text(
+                const Text(
                   'File Picker (PDF/JPG/JPEG/PNG)',
                   style: TextStyle(
                     fontSize: 13,

@@ -124,9 +124,10 @@ class AthleticEvent {
     if (eventName == null) return AthleticsUICategory.track;
     if (eventName == 'High Jump') return AthleticsUICategory.highJump;
     final event = fromString(eventName);
-    if (event != null && event.category == 'Field') return AthleticsUICategory.field;
-    return AthleticsUICategory.track;
+    if (event != null && event.category == 'Field') {
+      return AthleticsUICategory.field;
     }
+    return AthleticsUICategory.track;
   }
 }
 
@@ -135,6 +136,7 @@ class AthleticsRegistration {
   final String? id;
   final String fullName;
   final DateTime dateOfBirth;
+
   final String division;
   final String gender;
   final String house;
@@ -178,7 +180,7 @@ class AthleticsRegistration {
   Map<String, dynamic> toMap() {
     return {
       'full_name': fullName,
-      'dob': DateFormat('yyyy-MM-dd').format(dateOfBirth),
+      'date_of_birth': DateFormat('yyyy-MM-dd').format(dateOfBirth),
       'division': division,
       'gender': gender,
       'house': house,
@@ -199,8 +201,8 @@ class AthleticsRegistration {
     return AthleticsRegistration(
       id: map['id']?.toString(),
       fullName: map['full_name'] ?? '',
-      dateOfBirth: map['dob'] != null
-          ? DateTime.parse(map['dob'].toString())
+      dateOfBirth: (map['date_of_birth'] ?? map['dob']) != null
+          ? DateTime.parse((map['date_of_birth'] ?? map['dob']).toString())
           : DateTime.now(),
       division: map['division'] ?? '',
       gender: map['gender'] ?? '',

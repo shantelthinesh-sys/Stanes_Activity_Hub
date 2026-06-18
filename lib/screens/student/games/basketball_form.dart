@@ -218,10 +218,10 @@ class _BasketballFormScreenState extends State<BasketballFormScreen> {
                       ),
                       const SizedBox(height: 16),
                       // Event Field (Read-only as per context)
-                      AppTextField(
-                        label: 'Event',
-                        controller: TextEditingController(text: 'Basketball'),
+                      TextFormField(
+                        initialValue: 'Basketball',
                         readOnly: true,
+                        decoration: const InputDecoration(labelText: 'Event'),
                       ),
                       const SizedBox(height: 16),
                       AppTextField(
@@ -231,8 +231,8 @@ class _BasketballFormScreenState extends State<BasketballFormScreen> {
                             _required(value, 'Team Name / Role'),
                       ),
                       const SizedBox(height: 16),
-                      AppTextField(
-                        label: 'Number of Players',
+                      TextFormField(
+                        decoration: const InputDecoration(labelText: 'Number of Players'),
                         keyboardType: TextInputType.number,
                         onChanged: (value) => _players = int.tryParse(value),
                       ),
@@ -317,7 +317,7 @@ class _BasketballFormScreenState extends State<BasketballFormScreen> {
     String? Function(T?)? validator,
   }) {
     return DropdownButtonFormField<T>(
-      value: value,
+      initialValue: value,
       decoration: InputDecoration(
         labelText: label,
         // Ensure OutlineInputBorder for new fields

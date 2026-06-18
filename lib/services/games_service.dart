@@ -22,7 +22,7 @@ class GamesService {
     final response = await _client
         .from('registrations')
         .select('*, student:student_id(*)')
-        .eq('student_id', studentId);
+        .eq('student_id', SupabaseService.authUserId ?? studentId);
 
     final normalized = _normalizeResponse(response);
     const allowed = ['Basketball', 'Volleyball', 'Chess', 'Table Tennis'];
@@ -32,6 +32,13 @@ class GamesService {
       final module = row['module_type']?.toString();
       final eventName = row['event_name']?.toString();
       final legacySport = row['sport_type']?.toString();
+      final formData =
+          Map<String, dynamic>.from(row['form_data'] as Map? ?? {});
+      final appUserId = formData['app_user_id']?.toString();
+      final belongsToStudent = row['student_id']?.toString() == studentId ||
+          appUserId == studentId ||
+          row['student_id']?.toString() == SupabaseService.authUserId;
+      if (!belongsToStudent) return false;
       if (module != null && module.toLowerCase() == 'games') {
         return allowed.contains(eventName);
       }
